@@ -1,5 +1,12 @@
 # @bazokhan/sightglass-express
 
+## 0.1.6
+
+### Patch Changes
+
+- Updated dependencies
+  - @bazokhan/sightglass-core@0.1.6
+
 ## 0.1.5
 
 ### Patch Changes

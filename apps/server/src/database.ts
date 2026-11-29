@@ -206,6 +206,7 @@ export class Store {
     this.applyMigration(1, () => this.createBaseSchema());
     this.applyMigration(2, () => this.createAggregateSchema());
     this.applyMigration(3, () => this.createOperationsSchema());
+    this.applyMigration(4, () => this.database.exec("ALTER TABLE ingestion_keys ADD COLUMN scopes TEXT NOT NULL DEFAULT 'ingest'"));
   }
 
   private createOperationsSchema(): void {

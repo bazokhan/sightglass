@@ -1,15 +1,18 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Algorithm, hash, verify } from "@node-rs/argon2";
 import type { DatabaseSync } from "node:sqlite";
 import type { Request, Response } from "express";
-import { config } from "./config.js";
+import { config, parseScopes, type KeyScope } from "./config.js";
 
 export type Role = "admin" | "user";
 export type CurrentUser = { id: string; email: string; role: Role; mustChangePassword: boolean };
 export type AuthedRequest = Request & { auth?: { user: CurrentUser; sessionId: string; csrfToken: string } };
 type Row = Record<string, unknown>;
+export type ResolvedKey = { id: string; name: string; scopes: KeyScope[]; source: "env" | "database" };
+const KEY_USER: CurrentUser = { id: "api-key", email: "api-key", role: "user", mustChangePassword: false };
+const AUDIT_EVERY_MS = 600_000;
 const SESSION_COOKIE = "sg_session";
 const DAY = 86_400_000;
 
@@ -75,11 +78,22 @@ export class Security {
   }
 
   require(request: AuthedRequest, response: Response, admin = false): CurrentUser | undefined {
-    const user = this.authenticate(request);
+    const user = this.authenticate(request) ?? (admin ? undefined : this.authenticateKey(request));
     if (!user) { response.status(401).json(apiError("authentication_required", "Sign in to continue.")); return; }
     if (admin && user.role !== "admin") { response.status(403).json(apiError("admin_required", "Administrator access is required.")); return; }
     if (!safeMethod(request.method) && request.header("x-csrf-token") !== request.auth?.csrfToken) { response.status(403).json(apiError("invalid_csrf", "Refresh the page and try again.")); return; }
     return user;
+  }
+
+  /** A bearer key with the read scope may call read-only member routes without a session. Never auth, admin or write routes. */
+  private authenticateKey(request: AuthedRequest): CurrentUser | undefined {
+    const bearer = request.header("authorization")?.match(/^Bearer (.+)$/)?.[1];
+    if (!bearer || !["GET", "HEAD"].includes(request.method) || request.originalUrl.startsWith("/api/v1/auth/") || request.originalUrl.startsWith("/api/v1/admin/")) return;
+    const key = this.resolveKey(bearer);
+    if (!key || !key.scopes.includes("read")) return;
+    this.noteKeyUse(key, "read", request.ip);
+    request.auth = { user: KEY_USER, sessionId: "", csrfToken: "" };
+    return KEY_USER;
   }
 
   logout(request: AuthedRequest, response: Response): void {
@@ -149,19 +163,51 @@ export class Security {
     this.audit(actor.id, "user.updated", ip, { targetId: id, ...changes });
   }
 
-  createIngestionKey(actor: CurrentUser, name: string, ip?: string): { id: string; name: string; key: string; prefix: string; createdAt: string } {
-    if (!name.trim() || name.length > 80) throw new PublicError(400, "invalid_name", "Key name is required.");
+  createIngestionKey(actor: CurrentUser, name: string, ip?: string, scopes: KeyScope[] = ["ingest"]): { id: string; name: string; key: string; prefix: string; scopes: KeyScope[]; createdAt: string } {
+    if (!name.trim() || name.length > 80) throw new PublicError(400, "invalid_input", "A key name of 1-80 characters is required.");
+    if (!scopes.length) throw new PublicError(400, "invalid_input", "At least one scope is required.");
     const secret = `sg_${opaque()}`; const id = randomUUID(); const timestamp = now(); const prefix = secret.slice(0, 11);
-    this.database.prepare("INSERT INTO ingestion_keys (id,name,key_prefix,key_hash,created_at) VALUES (?,?,?,?,?)").run(id, name.trim(), prefix, digest(secret), timestamp);
-    this.audit(actor.id, "ingestion_key.created", ip, { keyId: id, name: name.trim() }); return { id, name: name.trim(), key: secret, prefix, createdAt: timestamp };
+    this.database.prepare("INSERT INTO ingestion_keys (id,name,key_prefix,key_hash,created_at,scopes) VALUES (?,?,?,?,?,?)").run(id, name.trim(), prefix, digest(secret), timestamp, scopes.join(","));
+    this.audit(actor.id, "ingestion_key.created", ip, { keyId: id, name: name.trim(), scopes }); return { id, name: name.trim(), key: secret, prefix, scopes, createdAt: timestamp };
   }
 
-  listIngestionKeys(): object[] { return this.database.prepare("SELECT id,name,key_prefix prefix,created_at createdAt,last_used_at lastUsedAt,revoked_at revokedAt FROM ingestion_keys ORDER BY created_at DESC").all() as object[]; }
+  listIngestionKeys(): object[] {
+    const rows = this.database.prepare("SELECT id,name,key_prefix prefix,created_at createdAt,last_used_at lastUsedAt,revoked_at revokedAt,scopes FROM ingestion_keys ORDER BY created_at DESC").all() as Row[];
+    return rows.map((row) => ({ ...row, scopes: effectiveScopes(String(row.prefix), String(row.scopes)) }));
+  }
+
+  setKeyScopes(actor: CurrentUser, id: string, scopes: KeyScope[], ip?: string): void {
+    if (!scopes.length) throw new PublicError(400, "invalid_input", "At least one scope is required.");
+    const result = this.database.prepare("UPDATE ingestion_keys SET scopes=? WHERE id=? AND revoked_at IS NULL").run(scopes.join(","), id);
+    if (!result.changes) throw new PublicError(404, "not_found", "Key not found.");
+    this.audit(actor.id, "ingestion_key.scopes_changed", ip, { keyId: id, scopes });
+  }
+
   revokeIngestionKey(actor: CurrentUser, id: string, ip?: string): void { this.database.prepare("UPDATE ingestion_keys SET revoked_at=? WHERE id=?").run(now(), id); this.audit(actor.id, "ingestion_key.revoked", ip, { keyId: id }); }
-  validateIngestionKey(value: string | undefined): boolean {
-    if (!value) return false; if (config.apiKey && value === config.apiKey) return true;
-    const row = this.database.prepare("SELECT id FROM ingestion_keys WHERE key_hash=? AND revoked_at IS NULL").get(digest(value)) as Row | undefined;
-    if (!row) return false; this.database.prepare("UPDATE ingestion_keys SET last_used_at=? WHERE id=?").run(now(), String(row.id)); return true;
+
+  /** Resolves a presented bearer key. The static key is compared in constant time; stored keys are looked up by SHA-256 hash. */
+  resolveKey(value: string | undefined): ResolvedKey | undefined {
+    if (!value) return;
+    if (config.apiKey && constantTimeEqual(value, config.apiKey)) return { id: "env", name: "SIGHTGLASS_API_KEY", scopes: config.apiKeyScopes, source: "env" };
+    const row = this.database.prepare("SELECT id,name,key_prefix prefix,scopes FROM ingestion_keys WHERE key_hash=? AND revoked_at IS NULL").get(digest(value)) as Row | undefined;
+    if (!row) return;
+    return { id: String(row.id), name: String(row.name), scopes: effectiveScopes(String(row.prefix), String(row.scopes)), source: "database" };
+  }
+
+  validateIngestionKey(value: string | undefined, ip?: string): boolean {
+    const key = this.resolveKey(value);
+    if (!key || !key.scopes.includes("ingest")) return false;
+    this.noteKeyUse(key, "ingest", ip);
+    return true;
+  }
+
+  private readonly lastKeyAudit = new Map<string, number>();
+  private noteKeyUse(key: ResolvedKey, scope: KeyScope, ip?: string): void {
+    const marker = `${key.id}:${scope}`; const last = this.lastKeyAudit.get(marker) ?? 0;
+    if (Date.now() - last < AUDIT_EVERY_MS) return;
+    this.lastKeyAudit.set(marker, Date.now());
+    if (key.source === "database") this.database.prepare("UPDATE ingestion_keys SET last_used_at=? WHERE id=?").run(now(), key.id);
+    this.audit(undefined, "api_key.used", ip, { keyId: key.id, keyName: key.name, scope });
   }
 
   getSetting<T>(key: string, fallback: T): T { const row = this.database.prepare("SELECT value_json FROM settings WHERE key=?").get(key) as Row | undefined; return row ? JSON.parse(String(row.value_json)) as T : fallback; }
@@ -188,6 +234,8 @@ export class Security {
 export class PublicError extends Error { constructor(readonly status: number, readonly code: string, message: string) { super(message); } }
 export const apiError = (code: string, message: string) => ({ error: { code, message } });
 export const now = () => new Date().toISOString();
+function constantTimeEqual(left: string, right: string): boolean { return timingSafeEqual(createHash("sha256").update(left).digest(), createHash("sha256").update(right).digest()); }
+function effectiveScopes(prefix: string, stored: string): KeyScope[] { return config.keyScopeOverrides[prefix] ?? parseScopes(stored, ["ingest"]); }
 export const digest = (value: string) => createHash("sha256").update(value).digest("hex");
 const opaque = () => randomBytes(32).toString("base64url");
 const normalizeEmail = (value: string) => { const email = value.trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw new PublicError(400, "invalid_email", "Enter a valid email address."); return email; };

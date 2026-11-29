@@ -49,6 +49,16 @@ The administration screen manages users, SMTP, fixed email alerts, ingestion key
 
 The first account is always an administrator. Administrators can invite users by email or create an account with a temporary password. Dashboard and export endpoints require a signed-in session; ingestion uses separately revocable bearer keys. `SIGHTGLASS_API_KEY` remains available only as a migration-compatible static ingestion key.
 
+### API key scopes
+
+Every key carries scopes. `ingest` (the default) lets a key send telemetry to `POST /api/v1/ingest`. `read` lets a key call the read-only dashboard routes (`GET /api/v1/summary`, `/occurrences`, `/errors`, `/dependencies`, `/usage`, `/health`, ...) with `Authorization: Bearer <key>` and no session. A key never reaches `/api/v1/auth/*`, `/api/v1/admin/*` or any write route through the `read` scope, and an ingest-only key cannot read.
+
+- Create keys with scopes under **Settings → Keys** (tick "Also allow reading telemetry"), or `POST /api/v1/admin/ingestion-keys` with `{"name": "...", "scopes": ["ingest", "read"]}`. Change them later with `PATCH /api/v1/admin/ingestion-keys/:id` or the Add/Remove read button.
+- `SIGHTGLASS_API_KEY_SCOPES` sets the scopes of the static `SIGHTGLASS_API_KEY` (default `ingest`; example `ingest+read`).
+- `SIGHTGLASS_KEY_SCOPES` overrides the stored scopes of keys by their public prefix, for operators who manage scopes through the environment: `sg_abcdefgh:ingest+read;sg_12345678:ingest`.
+- Keys are compared in constant time (static key) or by SHA-256 hash (stored keys), are never logged or returned after creation, and each key's use is written to the audit log as `api_key.used` with the key id and the scope used (at most once per ten minutes per key and scope).
+- Keys that existed before scopes were introduced are migrated as `ingest` only.
+
 Offline backup verification and restore are available through the image:
 
 ```bash

@@ -1,5 +1,10 @@
 export type Summary = { operation: string; service: string; calls: number; errors: number; unauthorized: number; errorRate: number; averageMs: number; p50: number; p95: number; p99: number; dbShare: number };
 export type OccurrenceRow = { id: string; operation: string; startedAt: string; durationMs: number; status: "success" | "error"; service: string; environment: string; traceId: string; context: Record<string, unknown>; error?: { message: string } };
+export type OccurrencePage = { rows: OccurrenceRow[]; total: number };
+export type OccurrenceFilters = { service?: string; environment?: string; operation?: string; status?: string; q?: string; ctx?: string[] };
+export type ErrorGroup = { operation: string; type: string; message: string; count: number; firstSeen: string; lastSeen: string; sampleId: string };
+export type OperationTrend = { hour: string; calls: number; errors: number; errorRate: number; averageMs: number; p50: number; p95: number; p99: number; dbShare: number };
+export type Meta = { successRetentionDays: number; errorRetentionDays: number; aggregateRetentionDays: number };
 export type Ranking = Record<string, string | number | null>;
 export type Usage = { meter: string; unit: string | null; service: string; tenantId: string | null; quantity: number; events: number };
 export type Trend = { hour: string; calls: number; errors: number; errorRate: number; averageMs: number; p95: number };
@@ -55,14 +60,34 @@ export function loadDashboard(hours: number, filters: { service: string; environ
   return Promise.all([
     get<Summary[]>(`/api/v1/summary${query}`),
     get<Trend[]>(`/api/v1/trend${query}`),
-    get<OccurrenceRow[]>(`/api/v1/occurrences${query}`),
+    get<OccurrencePage>(`/api/v1/occurrences${query}`),
     get<Ranking[]>(`/api/v1/database${query}`),
     get<Ranking[]>(`/api/v1/dependencies${query}`),
     get<Usage[]>(`/api/v1/usage${query}`),
     get<UsageTrend[]>(`/api/v1/usage/trend${query}`),
     get<Health[]>(`/api/v1/health${query}`),
     get<ServiceOption[]>("/api/v1/services"),
-  ]).then(([summary, trend, occurrences, database, dependencies, usage, usageTrend, health, services]) => ({ summary, trend, occurrences, database, dependencies, usage, usageTrend, health, services, from, query: parameters.toString() }));
+  ]).then(([summary, trend, occurrences, database, dependencies, usage, usageTrend, health, services]) => ({ summary, trend, occurrences: occurrences.rows, database, dependencies, usage, usageTrend, health, services, from, query: parameters.toString() }));
 }
 
 export const loadOccurrence = (id: string) => get<Record<string, any>>(`/api/v1/occurrences/${encodeURIComponent(id)}`);
+
+export function occurrenceQuery(hours: number, filters: OccurrenceFilters, extra: Record<string, string> = {}): string {
+  const from = new Date(Date.now() - hours * 3_600_000).toISOString();
+  const parameters = new URLSearchParams({ from });
+  if (filters.service) parameters.set("service", filters.service);
+  if (filters.environment) parameters.set("environment", filters.environment);
+  if (filters.operation) parameters.set("operation", filters.operation);
+  if (filters.status) parameters.set("status", filters.status);
+  if (filters.q) parameters.set("q", filters.q);
+  for (const pair of filters.ctx ?? []) parameters.append("ctx", pair);
+  for (const [key, value] of Object.entries(extra)) parameters.set(key, value);
+  return `?${parameters}`;
+}
+
+export const loadOccurrences = (hours: number, filters: OccurrenceFilters, limit = 50, offset = 0) => get<OccurrencePage>(`/api/v1/occurrences${occurrenceQuery(hours, filters, { limit: String(limit), offset: String(offset) })}`);
+export const loadErrors = (hours: number, filters: OccurrenceFilters) => get<ErrorGroup[]>(`/api/v1/errors${occurrenceQuery(hours, filters)}`);
+export const loadContextKeys = (hours: number, filters: OccurrenceFilters) => get<string[]>(`/api/v1/context-keys${occurrenceQuery(hours, filters)}`);
+export const loadTrace = (traceId: string) => get<Array<Record<string, any>>>(`/api/v1/traces/${encodeURIComponent(traceId)}`);
+export const loadOperationTrend = (operation: string, hours: number, filters: OccurrenceFilters) => get<OperationTrend[]>(`/api/v1/operations/${encodeURIComponent(operation)}/trend${occurrenceQuery(hours, filters)}`);
+export const loadMeta = () => get<Meta>("/api/v1/meta");

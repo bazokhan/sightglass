@@ -170,3 +170,8 @@ td.message { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-
   .account-bar { top: 6px; right: 8px; gap: 4px; padding: 4px; }
   .docs-link { display: none; }
 }
+th.sortable { padding: 0; }
+.th-sort { display: inline-flex; align-items: center; gap: 5px; width: 100%; padding: 9px 14px; background: none; border: 0; color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; }
+.th-sort:hover { color: var(--primary); }
+th.sortable.active .th-sort { color: var(--primary); }
+.sort-indicator { font-size: 8px; line-height: 1; }

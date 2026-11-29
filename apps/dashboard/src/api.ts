@@ -8,7 +8,8 @@ export type Meta = { successRetentionDays: number; errorRetentionDays: number; a
 export type Ranking = Record<string, string | number | null>;
 export type DependencyHost = { host: string; calls: number; errors: number; averageMs: number; slowestMs: number; operations: number; paths: number };
 export type EventRollupRow = { day: string; name: string; provider: string | null; model: string | null; jobId: string | number | null; episodeId: string | number | null; calls: number; errors: number; totalMs: number | null; chars: number | null; tokens: number | null };
-export type Usage = { meter: string; unit: string | null; service: string; tenantId: string | null; quantity: number; events: number };
+export type Usage = { meter: string; unit: string | null; service: string; tenantId: string | null; quantity: number; events: number; failures: number; costUsd: number | null };
+export type UsageBreakdown = { group: string; meter: string; unit: string | null; service: string; quantity: number; events: number; failures: number; costUsd: number | null; totalMs: number | null; firstSeen: string; lastSeen: string };
 export type Trend = { hour: string; calls: number; errors: number; errorRate: number; averageMs: number; p95: number };
 export type UsageTrend = { hour: string; meter: string; unit: string | null; quantity: number; events: number };
 export type ServiceOption = { service: string; environment: string; lastSeen: string };
@@ -95,4 +96,5 @@ export const loadContextKeys = (hours: number, filters: OccurrenceFilters) => ge
 export const loadTrace = (traceId: string) => get<Array<Record<string, any>>>(`/api/v1/traces/${encodeURIComponent(traceId)}`);
 export const loadOperationTrend = (operation: string, hours: number, filters: OccurrenceFilters) => get<OperationTrend[]>(`/api/v1/operations/${encodeURIComponent(operation)}/trend${occurrenceQuery(hours, filters)}`);
 export const loadEventRollup = (hours: number, filters: OccurrenceFilters, name = "") => get<EventRollupRow[]>(`/api/v1/events/rollup${occurrenceQuery(hours, filters, name ? { name } : {})}`);
+export const loadUsageBreakdown = (hours: number, filters: OccurrenceFilters, by: string) => get<UsageBreakdown[]>(`/api/v1/usage/breakdown${occurrenceQuery(hours, filters, { by })}`);
 export const loadMeta = () => get<Meta>("/api/v1/meta");

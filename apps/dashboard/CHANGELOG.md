@@ -1,5 +1,11 @@
 # @bazokhan/sightglass-dashboard
 
+## 0.1.2
+
+### Patch Changes
+
+- Dependencies view per host (host rollup table with click-to-isolate drilldown) and event usage rollup (numeric event metrics - ms, chars, tokens - grouped by day, provider, model, jobId and episodeId, with the job linking to its per-video ctx=jobId operations view). New endpoints: /dependencies/hosts and /events/rollup.
+
 ## 0.1.1
 
 ### Patch Changes

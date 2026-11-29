@@ -23,7 +23,7 @@ describe("SQLite store", () => {
     expect(store.usageTrend("2000-01-01T00:00:00.000Z", "2100-01-01T00:00:00.000Z")).toMatchObject([{ meter: "orders.created", quantity: 1, events: 1 }]);
     expect(store.databaseRanking("2000-01-01T00:00:00.000Z", "2100-01-01T00:00:00.000Z")).toHaveLength(1);
     expect(store.dependencyRanking("2000-01-01T00:00:00.000Z", "2100-01-01T00:00:00.000Z")).toHaveLength(1);
-    expect(store.schemaVersion()).toBe(4);
+    expect(store.schemaVersion()).toBe(5);
     expect((store.databaseRanking("2000-01-01T00:00:00.000Z", "2100-01-01T00:00:00.000Z") as Array<Record<string, unknown>>)[0]?.sourceOperation).toBe("checkout");
     store.database.close();
   });
@@ -40,7 +40,7 @@ describe("SQLite store", () => {
   it("upgrades a pre-migration database without losing existing health rows", () => {
     const directory = mkdtempSync(join(tmpdir(), "sightglass-upgrade-")); const path = join(directory, "old.sqlite");
     const legacy = new DatabaseSync(path); legacy.exec("CREATE TABLE health_samples (id TEXT PRIMARY KEY, service TEXT NOT NULL, environment TEXT NOT NULL, timestamp TEXT NOT NULL, cpu_percent REAL NOT NULL, memory_rss_bytes INTEGER NOT NULL, heap_used_bytes INTEGER NOT NULL, event_loop_lag_ms REAL NOT NULL, uptime_seconds REAL NOT NULL, pid INTEGER NOT NULL); INSERT INTO health_samples VALUES ('legacy', 'api', 'prod', '2026-01-01T00:00:00.000Z', 1, 2, 1, 0, 10, 7)"); legacy.close();
-    const store = new Store(path); expect(store.schemaVersion()).toBe(4); expect(store.health("2025-01-01T00:00:00.000Z", "2027-01-01T00:00:00.000Z")).toHaveLength(1); store.database.close(); rmSync(directory, { recursive: true, force: true });
+    const store = new Store(path); expect(store.schemaVersion()).toBe(5); expect(store.health("2025-01-01T00:00:00.000Z", "2027-01-01T00:00:00.000Z")).toHaveLength(1); store.database.close(); rmSync(directory, { recursive: true, force: true });
   });
 
   it("retains exact usage totals beyond ordinary aggregate retention", () => {
@@ -80,6 +80,24 @@ describe("SQLite store", () => {
     const trend = store.operationTrend("checkout", range.from, range.to) as Array<Record<string, unknown>>;
     expect(trend).toHaveLength(1); expect(trend[0]).toMatchObject({ calls: 1, errors: 1, p50: 120, p95: 120, p99: 120 });
     expect(store.operationTrend("missing", range.from, range.to)).toHaveLength(0);
+    store.database.close();
+  });
+  it("groups usage by context key and surfaces failures and cost", () => {
+    const store = new Store(":memory:");
+    const first = occurrence(); first.context = { jobId: "job-9" };
+    const second = occurrence(); second.id = "occ-2"; second.context = { jobId: "job-10" }; second.database = { ...second.database, operations: [] }; second.dependencies = [];
+    const m = (id: string, occ: string, quantity: number, attributes: UsageEvent["attributes"]): UsageEvent => ({ id, occurrenceId: occ, timestamp: first.startedAt, service: "shop", environment: "test", meter: "ai.calls", quantity, attributes });
+    store.ingest({ protocol: 1, occurrences: [first, second], meters: [m("m1", "occ-1", 1, { jobId: "job-9", ok: true, costUsd: 0.25, ms: 100 }), m("m2", "occ-1", 1, { jobId: "job-9", ok: false, costUsd: 0.5, ms: 50 }), m("m3", "occ-2", 1, { ok: true })], health: [] });
+    const range = ["2000-01-01T00:00:00.000Z", "2100-01-01T00:00:00.000Z"] as const;
+    const rows = store.usageBreakdown(range[0], range[1], "jobId") as Array<Record<string, unknown>>;
+    expect(rows).toHaveLength(2);
+    expect(rows.find((row) => row.group === "job-9")).toMatchObject({ meter: "ai.calls", quantity: 2, events: 2, failures: 1, costUsd: 0.75, totalMs: 150 });
+    expect(rows.find((row) => row.group === "job-10")).toMatchObject({ events: 1, failures: 0 });
+    expect(store.usageBreakdown(range[0], range[1], "jobId", { value: "job-9" })).toHaveLength(1);
+    expect(store.usageBreakdown(range[0], range[1], "jobId", { service: "other" })).toHaveLength(0);
+    expect(() => store.usageBreakdown(range[0], range[1], "a'b")).toThrow();
+    const usage = store.usage(range[0], range[1]) as Array<Record<string, unknown>>;
+    expect(usage[0]).toMatchObject({ meter: "ai.calls", events: 3, failures: 1, costUsd: 0.75 });
     store.database.close();
   });
   it("rolls up event metrics by day, model and job, and ranks dependency hosts", () => {

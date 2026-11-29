@@ -1,5 +1,13 @@
 # @bazokhan/sightglass-prisma
 
+## 0.1.7
+
+### Patch Changes
+
+- Usage groups by context: GET /api/v1/usage/breakdown?by=jobId groups meters by a context or attribute key, and /usage now reports failures (ok=false) and costUsd. The dashboard Usage view shows both and a per-job table that opens the per-video view.
+- Updated dependencies
+  - @bazokhan/sightglass-core@0.1.7
+
 ## 0.1.6
 
 ### Patch Changes

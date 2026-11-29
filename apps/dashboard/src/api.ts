@@ -30,6 +30,7 @@ const get = <T,>(path: string) => request<T>(path);
 export const authApi = {
   me: () => request<{ user: User; csrfToken: string }>("/api/v1/auth/me"),
   setupStatus: () => request<{ required: boolean }>("/api/v1/auth/setup-status"),
+  keyLogin: (key: string) => request<{ user: User; csrfToken: string }>("/api/v1/auth/key-login", { method: "POST", body: JSON.stringify({ key }) }),
   login: (email: string, password: string) => request<{ user: User; csrfToken: string }>("/api/v1/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
   setup: (token: string, email: string, password: string) => request<{ user: User; csrfToken: string }>("/api/v1/auth/setup", { method: "POST", body: JSON.stringify({ token, email, password }) }),
   acceptInvite: (token: string, password: string) => request<void>("/api/v1/auth/invitations/accept", { method: "POST", body: JSON.stringify({ token, password }) }),

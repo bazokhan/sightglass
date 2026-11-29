@@ -1,5 +1,11 @@
 # @bazokhan/sightglass-core
 
+## 0.1.8
+
+### Patch Changes
+
+- Read-only service access to the dashboard: a read-scoped API key can sign in on the login page (Use a read-only access key) and gets a signed, 8 hour, read-only viewer cookie. Audited, rate limited, revoked with the key, never reaches admin or write routes.
+
 ## 0.1.7
 
 ### Patch Changes

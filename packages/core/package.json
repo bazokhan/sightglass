@@ -1,6 +1,6 @@
 {
   "name": "@bazokhan/sightglass-core",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "Opt-in application observability primitives for Node.js and TypeScript.",
   "license": "MIT",
   "author": "Sightglass contributors",

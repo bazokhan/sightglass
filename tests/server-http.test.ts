@@ -37,6 +37,34 @@ describe("HTTP server", () => {
     expect(Array.isArray(await (await fetch(`${origin}/api/v1/usage/trend?service=missing`, { headers: { cookie } })).json())).toBe(true);
   });
 
+  it("scopes keys: read keys read without a session, ingest-only keys cannot, and reads never reach auth or admin routes", async () => {
+    const create = async (scopes?: string[]) => String(((await (await fetch(`${origin}/api/v1/admin/ingestion-keys`, { method: "POST", headers: { cookie, "content-type": "application/json", "x-csrf-token": csrf }, body: JSON.stringify({ name: "scoped", ...(scopes ? { scopes } : {}) }) })).json()) as { key: string }).key);
+    const ingestOnly = await create(); const readKey = await create(["ingest", "read"]); const readOnly = await create(["read"]);
+    const get = (path: string, key?: string) => fetch(`${origin}${path}`, { headers: key ? { authorization: `Bearer ${key}` } : {} });
+    expect((await get("/api/v1/summary", readKey)).status).toBe(200);
+    expect((await get("/api/v1/meta", readOnly)).status).toBe(200);
+    expect((await get("/api/v1/summary", ingestOnly)).status).toBe(401);
+    expect((await get("/api/v1/summary", "test-key")).status).toBe(401);
+    expect((await get("/api/v1/summary", "sg_not-a-real-key")).status).toBe(401);
+    expect((await get("/api/v1/admin/overview", readKey)).status).toBe(401);
+    expect((await get("/api/v1/auth/me", readKey)).status).toBe(401);
+    expect((await fetch(`${origin}/api/v1/ingest`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${readOnly}` }, body: JSON.stringify({ protocol: 1, occurrences: [], meters: [], health: [] }) })).status).toBe(401);
+    expect((await fetch(`${origin}/api/v1/ingest`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${readKey}` }, body: JSON.stringify({ protocol: 1, occurrences: [], meters: [], health: [] }) })).status).toBe(202);
+    const denied = await get("/api/v1/summary", ingestOnly); expect(JSON.stringify(await denied.json())).not.toContain(ingestOnly);
+    const listed = await (await fetch(`${origin}/api/v1/admin/ingestion-keys`, { headers: { cookie } })).json() as Array<{ prefix: string; scopes: string[] }>;
+    expect(listed.find((item) => readKey.startsWith(item.prefix))?.scopes).toEqual(["ingest", "read"]);
+    expect(listed.find((item) => ingestOnly.startsWith(item.prefix))?.scopes).toEqual(["ingest"]);
+    const bad = await fetch(`${origin}/api/v1/admin/ingestion-keys`, { method: "POST", headers: { cookie, "content-type": "application/json", "x-csrf-token": csrf }, body: JSON.stringify({ name: "bad", scopes: ["admin"] }) });
+    expect(bad.status).toBe(400);
+    const id = (await (await fetch(`${origin}/api/v1/admin/overview`, { headers: { cookie } })).json() as { ingestionKeys: Array<{ id: string; prefix: string }> }).ingestionKeys.find((item) => ingestOnly.startsWith(item.prefix))!.id;
+    expect((await fetch(`${origin}/api/v1/admin/ingestion-keys/${id}`, { method: "PATCH", headers: { cookie, "content-type": "application/json", "x-csrf-token": csrf }, body: JSON.stringify({ scopes: ["ingest", "read"] }) })).status).toBe(204);
+    expect((await get("/api/v1/summary", ingestOnly)).status).toBe(200);
+    const overview = JSON.stringify(await (await fetch(`${origin}/api/v1/admin/overview`, { headers: { cookie } })).json());
+    expect(overview).not.toContain(readKey);
+    const audit = new Store(join(directory, "test.sqlite")); const events = audit.database.prepare("SELECT details_json details FROM audit_log WHERE event = 'api_key.used'").all() as Array<{ details: string }>; audit.database.close();
+    expect(events.some((row) => row.details.includes('"scope":"read"'))).toBe(true); expect(events.some((row) => row.details.includes('"scope":"ingest"'))).toBe(true); expect(JSON.stringify(events)).not.toContain(readKey);
+  });
+
   it("enforces CSRF and supports one-time-visible named ingestion keys", async () => {
     const rejected = await fetch(`${origin}/api/v1/admin/ingestion-keys`, { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify({ name: "test" }) });
     expect(rejected.status).toBe(403);

@@ -234,15 +234,49 @@ function Errors({ search, navigate, hours }: { search: URLSearchParams; navigate
     navigate("/", "push", `?${next}`);
   };
 
+  const sort = useSortableRows(groups ?? []);
   return <section className="panel">
     <PanelHeading title="Error groups" subtitle="Failures grouped by operation, error type and first message line." />
     {error ? <div className="error" role="alert">{error}</div> : null}
-    {!groups ? <Loading /> : groups.length ? <div className="table-wrap"><table><thead><tr><th>Operation</th><th>Type</th><th>Message</th><th>Count</th><th>First seen</th><th>Last seen</th><th /></tr></thead><tbody>{groups.map((group) => <tr className="clickable" key={`${group.operation}:${group.type}:${group.message}`} tabIndex={0} onClick={() => openGroup(group)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openGroup(group); } }}><td className="primary">{group.operation}</td><td>{group.type}</td><td className="message" title={group.message}>{group.message}</td><td>{format(group.count)}</td><td>{relative(group.firstSeen)}</td><td>{relative(group.lastSeen)}</td><td><a href={`/occurrence/${encodeURIComponent(group.sampleId)}`} onClick={(event) => { event.preventDefault(); event.stopPropagation(); navigate(`/occurrence/${encodeURIComponent(group.sampleId)}`); }}>Latest</a></td></tr>)}</tbody></table></div> : <Empty />}
+    {!groups ? <Loading /> : sort.rows.length ? <div className="table-wrap"><table><thead><tr><SortableTh label="Operation" column="operation" sort={sort} /><SortableTh label="Type" column="type" sort={sort} /><SortableTh label="Message" column="message" sort={sort} /><SortableTh label="Count" column="count" sort={sort} /><SortableTh label="First seen" column="firstSeen" sort={sort} /><SortableTh label="Last seen" column="lastSeen" sort={sort} /><th /></tr></thead><tbody>{sort.rows.map((group) => <tr className="clickable" key={`${group.operation}:${group.type}:${group.message}`} tabIndex={0} onClick={() => openGroup(group)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openGroup(group); } }}><td className="primary">{group.operation}</td><td>{group.type}</td><td className="message" title={group.message}>{group.message}</td><td>{format(group.count)}</td><td>{relative(group.firstSeen)}</td><td>{relative(group.lastSeen)}</td><td><a href={`/occurrence/${encodeURIComponent(group.sampleId)}`} onClick={(event) => { event.preventDefault(); event.stopPropagation(); navigate(`/occurrence/${encodeURIComponent(group.sampleId)}`); }}>Latest</a></td></tr>)}</tbody></table></div> : <Empty />}
   </section>;
 }
 
+type SortDirection = "asc" | "desc";
+type SortState<T> = { rows: T[]; key: string; direction: SortDirection; request(column: string): void };
+function compareCells(a: unknown, b: unknown): number {
+  if (a == null && b == null) return 0;
+  if (a == null) return 1;
+  if (b == null) return -1;
+  if (typeof a === "number" && typeof b === "number") return a - b;
+  return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" });
+}
+function useSortableRows<T extends Record<string, any>>(rows: T[]): SortState<T> {
+  const [key, setKey] = useState("");
+  const [direction, setDirection] = useState<SortDirection>("asc");
+  const sorted = useMemo(() => {
+    if (!key) return rows;
+    return [...rows].sort((a, b) => {
+      const result = compareCells(a[key], b[key]);
+      return direction === "asc" ? result : -result;
+    });
+  }, [rows, key, direction]);
+  const request = (column: string) => {
+    if (column === key) { setDirection(direction === "asc" ? "desc" : "asc"); return; }
+    const sample = rows.find((row) => row[column] != null)?.[column];
+    setKey(column);
+    setDirection(typeof sample === "number" ? "desc" : "asc");
+  };
+  return { rows: sorted, key, direction, request };
+}
+function SortableTh({ label, column, sort }: { label: string; column: string; sort: SortState<any> }) {
+  const active = sort.key === column;
+  return <th className={active ? "sortable active" : "sortable"} aria-sort={active ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}><button type="button" className="th-sort" onClick={() => sort.request(column)}>{label}{active ? <span className="sort-indicator" aria-hidden="true">{sort.direction === "asc" ? "\u25B2" : "\u25BC"}</span> : null}</button></th>;
+}
+
 function SummaryTable({ rows, navigate }: { rows: Summary[]; navigate(path: string, mode?: "push" | "replace", search?: string): void }) {
-  return rows.length ? <div className="table-wrap"><table><thead><tr><th>Operation</th><th>Service</th><th>Calls</th><th>Errors</th><th>p50</th><th>p95</th><th>p99</th><th>DB share</th></tr></thead><tbody>{rows.map((row) => <tr key={`${row.service}:${row.operation}`}><td className="primary"><a href={`/operation/${encodeURIComponent(row.operation)}`} onClick={(event) => { event.preventDefault(); navigate(`/operation/${encodeURIComponent(row.operation)}`); }}>{row.operation}</a></td><td>{row.service}</td><td>{row.calls}</td><td><Status bad={row.errors > 0}>{row.errorRate}%</Status></td><td>{row.p50} ms</td><td>{row.p95} ms</td><td>{row.p99} ms</td><td>{row.dbShare}%</td></tr>)}</tbody></table></div> : <Empty />; }
+  const sort = useSortableRows(rows);
+  return sort.rows.length ? <div className="table-wrap"><table><thead><tr><SortableTh label="Operation" column="operation" sort={sort} /><SortableTh label="Service" column="service" sort={sort} /><SortableTh label="Calls" column="calls" sort={sort} /><SortableTh label="Errors" column="errorRate" sort={sort} /><SortableTh label="p50" column="p50" sort={sort} /><SortableTh label="p95" column="p95" sort={sort} /><SortableTh label="p99" column="p99" sort={sort} /><SortableTh label="DB share" column="dbShare" sort={sort} /></tr></thead><tbody>{sort.rows.map((row) => <tr key={`${row.service}:${row.operation}`}><td className="primary"><a href={`/operation/${encodeURIComponent(row.operation)}`} onClick={(event) => { event.preventDefault(); navigate(`/operation/${encodeURIComponent(row.operation)}`); }}>{row.operation}</a></td><td>{row.service}</td><td>{row.calls}</td><td><Status bad={row.errors > 0}>{row.errorRate}%</Status></td><td>{row.p50} ms</td><td>{row.p95} ms</td><td>{row.p99} ms</td><td>{row.dbShare}%</td></tr>)}</tbody></table></div> : <Empty />; }
 
 function OccurrenceTable({ rows, navigate }: { rows: OccurrenceRow[]; navigate(path: string, mode?: "push" | "replace", search?: string): void }) {
   const openOperation = (event: React.MouseEvent, operation: string) => {
@@ -251,15 +285,17 @@ function OccurrenceTable({ rows, navigate }: { rows: OccurrenceRow[]; navigate(p
     next.set("view", "operations"); next.set("operation", operation);
     navigate("/", "push", `?${next}`);
   };
-  return rows.length ? <div className="table-wrap"><table><thead><tr><th>When</th><th>Operation</th><th>Service</th><th>Status</th><th>Duration</th><th>Context</th></tr></thead><tbody>{rows.map((row) => <tr className="clickable" key={row.id} tabIndex={0} onClick={() => navigate(`/occurrence/${encodeURIComponent(row.id)}`)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate(`/occurrence/${encodeURIComponent(row.id)}`); } }}><td>{relative(row.startedAt)}</td><td className="primary"><a href={`/?view=operations&operation=${encodeURIComponent(row.operation)}`} onClick={(event) => openOperation(event, row.operation)}>{row.operation}</a></td><td>{row.service}</td><td><Status bad={row.status === "error"}>{row.status}</Status></td><td>{row.durationMs} ms</td><td className="context">{Object.entries(row.context).slice(0, 2).map(([key, value]) => `${key}: ${value}`).join(" · ") || "—"}</td></tr>)}</tbody></table></div> : <Empty />; }
+  const sort = useSortableRows(rows);
+  return sort.rows.length ? <div className="table-wrap"><table><thead><tr><SortableTh label="When" column="startedAt" sort={sort} /><SortableTh label="Operation" column="operation" sort={sort} /><SortableTh label="Service" column="service" sort={sort} /><SortableTh label="Status" column="status" sort={sort} /><SortableTh label="Duration" column="durationMs" sort={sort} /><th>Context</th></tr></thead><tbody>{sort.rows.map((row) => <tr className="clickable" key={row.id} tabIndex={0} onClick={() => navigate(`/occurrence/${encodeURIComponent(row.id)}`)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate(`/occurrence/${encodeURIComponent(row.id)}`); } }}><td>{relative(row.startedAt)}</td><td className="primary"><a href={`/?view=operations&operation=${encodeURIComponent(row.operation)}`} onClick={(event) => openOperation(event, row.operation)}>{row.operation}</a></td><td>{row.service}</td><td><Status bad={row.status === "error"}>{row.status}</Status></td><td>{row.durationMs} ms</td><td className="context">{Object.entries(row.context).slice(0, 2).map(([key, value]) => `${key}: ${value}`).join(" · ") || "—"}</td></tr>)}</tbody></table></div> : <Empty />; }
 
 function RankingTable({ title, subtitle, rows, columns, navigate }: { title: string; subtitle: string; rows: Ranking[]; columns: string[]; navigate(path: string, mode?: "push" | "replace", search?: string): void }) {
+  const sort = useSortableRows(rows);
   const cell = (row: Ranking, column: string, first: boolean) => {
     const source = typeof row.sourceOperation === "string" ? row.sourceOperation : undefined;
     if (first && source) return <a href={`/operation/${encodeURIComponent(source)}`} onClick={(event) => { event.preventDefault(); navigate(`/operation/${encodeURIComponent(source)}`); }}>{formatCell(row[column], column)}</a>;
     return formatCell(row[column], column);
   };
-  return <section className="panel"><PanelHeading title={title} subtitle={subtitle} />{rows.length ? <div className="table-wrap"><table><thead><tr>{columns.map((column) => <th key={column}>{humanize(column)}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={index}>{columns.map((column, cellIndex) => <td className={cellIndex === 0 ? "primary" : ""} key={column}>{cell(row, column, cellIndex === 0)}</td>)}</tr>)}</tbody></table></div> : <Empty />}</section>;
+  return <section className="panel"><PanelHeading title={title} subtitle={subtitle} />{sort.rows.length ? <div className="table-wrap"><table><thead><tr>{columns.map((column) => <SortableTh key={column} label={humanize(column)} column={column} sort={sort} />)}</tr></thead><tbody>{sort.rows.map((row, index) => <tr key={index}>{columns.map((column, cellIndex) => <td className={cellIndex === 0 ? "primary" : ""} key={column}>{cell(row, column, cellIndex === 0)}</td>)}</tr>)}</tbody></table></div> : <Empty />}</section>;
 }
 
 function UsageView({ rows, trend, exportQuery }: { rows: Usage[]; trend: UsageTrend[]; exportQuery: string }) {
@@ -268,7 +304,8 @@ function UsageView({ rows, trend, exportQuery }: { rows: Usage[]; trend: UsageTr
   const meter = meters.includes(selectedMeter) ? selectedMeter : (meters[0] ?? "");
   const series = trend.filter((row) => row.meter === meter);
   const totalEvents = rows.reduce((sum, row) => sum + Number(row.events), 0);
-  return <><section className="metric-grid two"><Metric label="Ledger events" value={format(totalEvents)} detail="Idempotent durable records" /><Metric label="Active meters" value={String(new Set(rows.map((row) => row.meter)).size)} detail="Exact usage, never estimated" /></section><section className="panel"><div className="chart-heading"><PanelHeading title="Usage over time" subtitle="Exact quantities from the durable hourly meter ledger." />{meters.length > 1 ? <select aria-label="Usage meter" value={meter} onChange={(event) => setSelectedMeter(event.target.value)}>{meters.map((item) => <option value={item} key={item}>{item}</option>)}</select> : null}</div>{series.length ? <div className="single-chart"><Chart hours={series.map((row) => row.hour)} series={[{ label: `${meter} (${series[0]?.unit ?? "units"})`, values: series.map((row) => Number(row.quantity)) }]} /></div> : <Empty />}</section><section className="panel"><div className="panel-heading with-action"><PanelHeading title="Usage ledger" subtitle="Grouped by meter, customer, and service." /><div><a className="export" href={`/api/v1/usage/export?${exportQuery}`}>Export CSV</a><a className="export" href={`/api/v1/usage/export?${exportQuery}&format=json`}>JSON</a></div></div>{rows.length ? <div className="table-wrap"><table><thead><tr><th>Meter</th><th>Tenant</th><th>Service</th><th>Quantity</th><th>Unit</th><th>Events</th></tr></thead><tbody>{rows.map((row, index) => <tr key={`${row.meter}:${row.tenantId}:${index}`}><td className="primary">{row.meter}</td><td>{row.tenantId ?? "Unassigned"}</td><td>{row.service}</td><td>{format(row.quantity)}</td><td>{row.unit ?? "units"}</td><td>{row.events}</td></tr>)}</tbody></table></div> : <Empty />}</section></>;
+  const sort = useSortableRows(rows);
+  return <><section className="metric-grid two"><Metric label="Ledger events" value={format(totalEvents)} detail="Idempotent durable records" /><Metric label="Active meters" value={String(new Set(rows.map((row) => row.meter)).size)} detail="Exact usage, never estimated" /></section><section className="panel"><div className="chart-heading"><PanelHeading title="Usage over time" subtitle="Exact quantities from the durable hourly meter ledger." />{meters.length > 1 ? <select aria-label="Usage meter" value={meter} onChange={(event) => setSelectedMeter(event.target.value)}>{meters.map((item) => <option value={item} key={item}>{item}</option>)}</select> : null}</div>{series.length ? <div className="single-chart"><Chart hours={series.map((row) => row.hour)} series={[{ label: `${meter} (${series[0]?.unit ?? "units"})`, values: series.map((row) => Number(row.quantity)) }]} /></div> : <Empty />}</section><section className="panel"><div className="panel-heading with-action"><PanelHeading title="Usage ledger" subtitle="Grouped by meter, customer, and service." /><div><a className="export" href={`/api/v1/usage/export?${exportQuery}`}>Export CSV</a><a className="export" href={`/api/v1/usage/export?${exportQuery}&format=json`}>JSON</a></div></div>{sort.rows.length ? <div className="table-wrap"><table><thead><tr><SortableTh label="Meter" column="meter" sort={sort} /><SortableTh label="Tenant" column="tenantId" sort={sort} /><SortableTh label="Service" column="service" sort={sort} /><SortableTh label="Quantity" column="quantity" sort={sort} /><SortableTh label="Unit" column="unit" sort={sort} /><SortableTh label="Events" column="events" sort={sort} /></tr></thead><tbody>{sort.rows.map((row, index) => <tr key={`${row.meter}:${row.tenantId}:${index}`}><td className="primary">{row.meter}</td><td>{row.tenantId ?? "Unassigned"}</td><td>{row.service}</td><td>{format(row.quantity)}</td><td>{row.unit ?? "units"}</td><td>{row.events}</td></tr>)}</tbody></table></div> : <Empty />}</section></>;
 }
 
 function HealthView({ rows }: { rows: Health[] }) {

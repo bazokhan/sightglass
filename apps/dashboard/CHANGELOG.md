@@ -1,5 +1,11 @@
 # @bazokhan/sightglass-dashboard
 
+## 0.1.3
+
+### Patch Changes
+
+- API key scopes: keys carry ingest and/or read scopes. A read key may call the read-only routes with a Bearer header and no session; ingest-only keys stay ingest-only; scopes are manageable per key in the dashboard and by environment (SIGHTGLASS_API_KEY_SCOPES, SIGHTGLASS_KEY_SCOPES); constant-time static key compare; key use is audited with the scope used.
+
 ## 0.1.2
 
 ### Patch Changes

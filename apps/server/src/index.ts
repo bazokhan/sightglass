@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import express from "express";
-import { config } from "./config.js";
+import { config, parseScopes, type KeyScope } from "./config.js";
 import { Store } from "./database.js";
 import { defaultAlerts, defaultSmtp, latestBackupPath, Operations } from "./operations.js";
 import { apiError, type AuthedRequest, PublicError, Security, type Role } from "./security.js";
@@ -41,7 +41,7 @@ app.post("/api/v1/auth/password/change", member, async (request: AuthedRequest, 
 
 app.post("/api/v1/ingest", (request, response) => {
   const bearer = request.header("authorization")?.match(/^Bearer (.+)$/)?.[1];
-  if (!security.validateIngestionKey(bearer)) return response.status(401).json(apiError("invalid_ingestion_key", "A valid ingestion key is required."));
+  if (!security.validateIngestionKey(bearer, request.ip)) return response.status(401).json(apiError("invalid_ingestion_key", "A valid key with the ingest scope is required."));
   try { return response.status(202).json({ accepted: store.ingest(validateEnvelope(request.body)) }); }
   catch (error) { return response.status(400).json(apiError("invalid_payload", error instanceof Error ? error.message : "Invalid payload.")); }
 });
@@ -75,7 +75,8 @@ app.post("/api/v1/admin/users", admin, async (request: AuthedRequest, response) 
 app.patch("/api/v1/admin/users/:id", admin, (request: AuthedRequest, response) => { const role = request.body?.role as Role | undefined; const status = request.body?.status as "active" | "disabled" | undefined; security.updateUser(request.auth!.user, String(request.params.id), { ...(role ? { role } : {}), ...(status ? { status } : {}) }, request.ip); response.status(204).end(); });
 app.post("/api/v1/admin/invitations", admin, async (request: AuthedRequest, response) => { const email = bodyText(request, "email"); const invite = security.invite(request.auth!.user, email, bodyRole(request), request.ip); let sent = false; try { await operations.sendMail([email], "You are invited to Sightglass", `Create your account using this link:\n\n${invite.url}`); sent = true; } catch { /* link remains copyable */ } response.status(201).json({ url: invite.url, sent }); });
 app.get("/api/v1/admin/ingestion-keys", admin, (_request, response) => response.json(security.listIngestionKeys()));
-app.post("/api/v1/admin/ingestion-keys", admin, (request: AuthedRequest, response) => response.status(201).json(security.createIngestionKey(request.auth!.user, bodyText(request, "name"), request.ip)));
+app.post("/api/v1/admin/ingestion-keys", admin, (request: AuthedRequest, response) => response.status(201).json(security.createIngestionKey(request.auth!.user, bodyText(request, "name"), request.ip, bodyScopes(request))));
+app.patch("/api/v1/admin/ingestion-keys/:id", admin, (request: AuthedRequest, response) => { security.setKeyScopes(request.auth!.user, String(request.params.id), bodyScopes(request), request.ip); response.status(204).end(); });
 app.delete("/api/v1/admin/ingestion-keys/:id", admin, (request: AuthedRequest, response) => { security.revokeIngestionKey(request.auth!.user, String(request.params.id), request.ip); response.status(204).end(); });
 app.put("/api/v1/admin/settings/smtp", admin, (request: AuthedRequest, response) => { const value = smtpBody(request); const password = String(request.body?.password ?? ""); security.setSetting(request.auth!.user, "smtp", value, password ? { password } : undefined, request.ip); response.json(value); });
 app.post("/api/v1/admin/settings/smtp/test", admin, async (request: AuthedRequest, response) => { await operations.testSmtp(request.auth!.user.email); response.status(204).end(); });
@@ -100,6 +101,12 @@ function text(value: unknown): string | undefined { return typeof value === "str
 function telemetryFilters(query: Record<string, unknown>): { service?: string; environment?: string } { const service = text(query.service); const environment = text(query.environment); return { ...(service ? { service } : {}), ...(environment ? { environment } : {}) }; }
 function clamp(value: unknown, minimum: number, maximum: number, fallback: number): number { const number = Number(value); return Number.isInteger(number) ? Math.min(maximum, Math.max(minimum, number)) : fallback; }
 function csvCell(value: unknown): string { const content = value === null || value === undefined ? "" : String(value); return `"${content.replaceAll('"', '""')}"`; }
+function bodyScopes(request: express.Request): KeyScope[] {
+  const value = request.body?.scopes;
+  if (value === undefined) return ["ingest"];
+  if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) throw new PublicError(400, "invalid_input", "scopes must be a list of scope names.");
+  try { return parseScopes(value.join(","), []); } catch { throw new PublicError(400, "invalid_input", "Scopes may only be ingest or read."); }
+}
 function bodyText(request: express.Request, name: string): string { const value = request.body?.[name]; if (typeof value !== "string" || value.length > 512) throw new PublicError(400, "invalid_input", `${name} is required.`); return value; }
 function bodyRole(request: express.Request): Role { const role = request.body?.role; if (role !== "admin" && role !== "user") throw new PublicError(400, "invalid_role", "Role must be admin or user."); return role; }
 function smtpBody(request: express.Request) { return { enabled: Boolean(request.body?.enabled), host: bodyText(request, "host"), port: clamp(request.body?.port, 1, 65_535, 587), secure: Boolean(request.body?.secure), username: String(request.body?.username ?? "").slice(0, 254), from: bodyText(request, "from") }; }

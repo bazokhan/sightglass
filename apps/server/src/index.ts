@@ -31,6 +31,7 @@ app.get("/readyz", (_request, response) => { try { store.database.prepare("SELEC
 
 app.get("/api/v1/auth/setup-status", (_request, response) => response.json({ required: !security.hasUsers() }));
 app.post("/api/v1/auth/setup", loginLimit, async (request, response) => { const password = bodyText(request, "password"); const user = await security.setup(bodyText(request, "token"), bodyText(request, "email"), password, request.ip); response.status(201).json(await security.login(user.email, password, response, request.ip)); });
+app.post("/api/v1/auth/key-login", loginLimit, (request, response) => response.json(security.keyLogin(bodyText(request, "key"), response, request.ip)));
 app.post("/api/v1/auth/login", loginLimit, async (request, response) => response.json(await security.login(bodyText(request, "email"), bodyText(request, "password"), response, request.ip)));
 app.get("/api/v1/auth/me", (request: AuthedRequest, response) => { const user = security.require(request, response); if (user) response.json({ user, csrfToken: request.auth!.csrfToken }); });
 app.post("/api/v1/auth/logout", (request: AuthedRequest, response) => { if (!security.require(request, response)) return; security.logout(request, response); response.status(204).end(); });

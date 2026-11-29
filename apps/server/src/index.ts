@@ -58,6 +58,8 @@ app.get("/api/v1/occurrences/:id", member, (request, response) => { const value 
 app.get("/api/v1/traces/:traceId", member, (request, response) => response.json(store.trace(String(request.params.traceId))));
 app.get("/api/v1/database", member, (request, response) => { const range = dateRange(request.query); response.json(store.databaseRanking(range.from, range.to, telemetryFilters(request.query))); });
 app.get("/api/v1/dependencies", member, (request, response) => { const range = dateRange(request.query); response.json(store.dependencyRanking(range.from, range.to, telemetryFilters(request.query))); });
+app.get("/api/v1/dependencies/hosts", member, (request, response) => { const range = dateRange(request.query); response.json(store.dependencyHosts(range.from, range.to, telemetryFilters(request.query))); });
+app.get("/api/v1/events/rollup", member, (request, response) => { const range = dateRange(request.query); const name = text(request.query.name); const context = contextFilters(request.query.ctx); response.json(store.eventRollup(range.from, range.to, { ...telemetryFilters(request.query), ...(name ? { name } : {}), ...(context.length ? { context } : {}) })); });
 app.get("/api/v1/usage", member, (request, response) => { const range = dateRange(request.query); const tenantId = text(request.query.tenantId); response.json(store.usage(range.from, range.to, { ...telemetryFilters(request.query), ...(tenantId ? { tenantId } : {}) })); });
 app.get("/api/v1/usage/trend", member, (request, response) => { const range = dateRange(request.query); response.json(store.usageTrend(range.from, range.to, telemetryFilters(request.query))); });
 app.get("/api/v1/usage/export", member, (request, response) => {

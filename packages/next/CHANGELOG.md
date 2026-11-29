@@ -1,5 +1,12 @@
 # @bazokhan/sightglass-next
 
+## 0.1.5
+
+### Patch Changes
+
+- Updated dependencies
+  - @bazokhan/sightglass-core@0.1.5
+
 ## 0.1.4
 
 ### Patch Changes

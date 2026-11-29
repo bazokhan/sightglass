@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useTransition } from "react";
 import { Activity, AlertTriangle, ArrowLeft, BookOpen, Boxes, Copy, Database, Gauge, Layers3, Network, RefreshCw, X } from "lucide-react";
-import { loadContextKeys, loadDashboard, loadErrors, loadMeta, loadOccurrence, loadOccurrences, loadOperationTrend, loadTrace } from "./api";
-import type { ErrorGroup, Health, Meta, OccurrencePage, OccurrenceRow, OperationTrend, Ranking, Summary, Trend, Usage, UsageTrend } from "./api";
+import { loadContextKeys, loadDashboard, loadErrors, loadEventRollup, loadMeta, loadOccurrence, loadOccurrences, loadOperationTrend, loadTrace } from "./api";
+import type { DependencyHost, ErrorGroup, EventRollupRow, Health, Meta, OccurrencePage, OccurrenceRow, OperationTrend, Ranking, Summary, Trend, Usage, UsageTrend } from "./api";
 import { Chart, type Series } from "./chart";
 
 type DashboardData = Awaited<ReturnType<typeof loadDashboard>>;
@@ -117,8 +117,8 @@ function Content({ tab, data, search, navigate, hours }: { tab: Tab; data: Dashb
   if (tab === "Operations") return <Operations data={data} search={search} navigate={navigate} hours={hours} />;
   if (tab === "Errors") return <Errors search={search} navigate={navigate} hours={hours} />;
   if (tab === "Database") return <RankingTable title="Database work" subtitle="Normalized Prisma operations ranked by aggregate time." rows={data.database} columns={["sourceOperation", "operation", "calls", "totalMs", "averageMs", "slowestMs"]} navigate={navigate} />;
-  if (tab === "Dependencies") return <RankingTable title="Outbound dependencies" subtitle="Safe destinations and normalized paths captured inside observed operations." rows={data.dependencies} columns={["sourceOperation", "host", "method", "path", "calls", "errors", "averageMs", "slowestMs"]} navigate={navigate} />;
-  if (tab === "Usage") return <UsageView rows={data.usage} trend={data.usageTrend} exportQuery={data.query} />;
+  if (tab === "Dependencies") return <DependenciesView rows={data.dependencies} hosts={data.dependencyHosts} navigate={navigate} />;
+  if (tab === "Usage") return <UsageView rows={data.usage} trend={data.usageTrend} exportQuery={data.query} hours={hours} navigate={navigate} />;
   return <HealthView rows={data.health} />;
 }
 
@@ -288,6 +288,16 @@ function OccurrenceTable({ rows, navigate }: { rows: OccurrenceRow[]; navigate(p
   const sort = useSortableRows(rows);
   return sort.rows.length ? <div className="table-wrap"><table><thead><tr><SortableTh label="When" column="startedAt" sort={sort} /><SortableTh label="Operation" column="operation" sort={sort} /><SortableTh label="Service" column="service" sort={sort} /><SortableTh label="Status" column="status" sort={sort} /><SortableTh label="Duration" column="durationMs" sort={sort} /><th>Context</th></tr></thead><tbody>{sort.rows.map((row) => <tr className="clickable" key={row.id} tabIndex={0} onClick={() => navigate(`/occurrence/${encodeURIComponent(row.id)}`)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate(`/occurrence/${encodeURIComponent(row.id)}`); } }}><td>{relative(row.startedAt)}</td><td className="primary"><a href={`/?view=operations&operation=${encodeURIComponent(row.operation)}`} onClick={(event) => openOperation(event, row.operation)}>{row.operation}</a></td><td>{row.service}</td><td><Status bad={row.status === "error"}>{row.status}</Status></td><td>{row.durationMs} ms</td><td className="context">{Object.entries(row.context).slice(0, 2).map(([key, value]) => `${key}: ${value}`).join(" · ") || "—"}</td></tr>)}</tbody></table></div> : <Empty />; }
 
+function DependenciesView({ rows, hosts, navigate }: { rows: Ranking[]; hosts: DependencyHost[]; navigate(path: string, mode?: "push" | "replace", search?: string): void }) {
+  const [host, setHost] = useState("");
+  const hostSort = useSortableRows(hosts);
+  const filtered = host ? rows.filter((row) => row.host === host) : rows;
+  return <>
+    <section className="panel"><PanelHeading title="Dependency hosts" subtitle="Every outbound destination, ranked by volume. Click a host to isolate it below." />{hostSort.rows.length ? <div className="table-wrap"><table><thead><tr><SortableTh label="Host" column="host" sort={hostSort} /><SortableTh label="Calls" column="calls" sort={hostSort} /><SortableTh label="Errors" column="errors" sort={hostSort} /><SortableTh label="Average" column="averageMs" sort={hostSort} /><SortableTh label="Slowest" column="slowestMs" sort={hostSort} /><SortableTh label="Operations" column="operations" sort={hostSort} /><SortableTh label="Paths" column="paths" sort={hostSort} /></tr></thead><tbody>{hostSort.rows.map((row) => <tr className="clickable" key={row.host} tabIndex={0} onClick={() => setHost(row.host === host ? "" : row.host)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setHost(row.host === host ? "" : row.host); } }}><td className="primary">{row.host}{row.host === host ? " (selected)" : ""}</td><td>{format(row.calls)}</td><td><Status bad={row.errors > 0}>{format(row.errors)}</Status></td><td>{row.averageMs} ms</td><td>{row.slowestMs} ms</td><td>{row.operations}</td><td>{row.paths}</td></tr>)}</tbody></table></div> : <Empty />}</section>
+    <RankingTable title={host ? `Calls to ${host}` : "Outbound dependencies"} subtitle={host ? `Only calls targeting ${host}. Click the host again to clear.` : "Safe destinations and normalized paths captured inside observed operations."} rows={filtered} columns={["sourceOperation", "host", "method", "path", "calls", "errors", "averageMs", "slowestMs"]} navigate={navigate} />
+  </>;
+}
+
 function RankingTable({ title, subtitle, rows, columns, navigate }: { title: string; subtitle: string; rows: Ranking[]; columns: string[]; navigate(path: string, mode?: "push" | "replace", search?: string): void }) {
   const sort = useSortableRows(rows);
   const cell = (row: Ranking, column: string, first: boolean) => {
@@ -298,14 +308,35 @@ function RankingTable({ title, subtitle, rows, columns, navigate }: { title: str
   return <section className="panel"><PanelHeading title={title} subtitle={subtitle} />{sort.rows.length ? <div className="table-wrap"><table><thead><tr>{columns.map((column) => <SortableTh key={column} label={humanize(column)} column={column} sort={sort} />)}</tr></thead><tbody>{sort.rows.map((row, index) => <tr key={index}>{columns.map((column, cellIndex) => <td className={cellIndex === 0 ? "primary" : ""} key={column}>{cell(row, column, cellIndex === 0)}</td>)}</tr>)}</tbody></table></div> : <Empty />}</section>;
 }
 
-function UsageView({ rows, trend, exportQuery }: { rows: Usage[]; trend: UsageTrend[]; exportQuery: string }) {
+function UsageView({ rows, trend, exportQuery, hours, navigate }: { rows: Usage[]; trend: UsageTrend[]; exportQuery: string; hours: number; navigate(path: string, mode?: "push" | "replace", search?: string): void }) {
   const meters = [...new Set(trend.map((row) => row.meter))];
   const [selectedMeter, setSelectedMeter] = useState("");
   const meter = meters.includes(selectedMeter) ? selectedMeter : (meters[0] ?? "");
   const series = trend.filter((row) => row.meter === meter);
   const totalEvents = rows.reduce((sum, row) => sum + Number(row.events), 0);
   const sort = useSortableRows(rows);
-  return <><section className="metric-grid two"><Metric label="Ledger events" value={format(totalEvents)} detail="Idempotent durable records" /><Metric label="Active meters" value={String(new Set(rows.map((row) => row.meter)).size)} detail="Exact usage, never estimated" /></section><section className="panel"><div className="chart-heading"><PanelHeading title="Usage over time" subtitle="Exact quantities from the durable hourly meter ledger." />{meters.length > 1 ? <select aria-label="Usage meter" value={meter} onChange={(event) => setSelectedMeter(event.target.value)}>{meters.map((item) => <option value={item} key={item}>{item}</option>)}</select> : null}</div>{series.length ? <div className="single-chart"><Chart hours={series.map((row) => row.hour)} series={[{ label: `${meter} (${series[0]?.unit ?? "units"})`, values: series.map((row) => Number(row.quantity)) }]} /></div> : <Empty />}</section><section className="panel"><div className="panel-heading with-action"><PanelHeading title="Usage ledger" subtitle="Grouped by meter, customer, and service." /><div><a className="export" href={`/api/v1/usage/export?${exportQuery}`}>Export CSV</a><a className="export" href={`/api/v1/usage/export?${exportQuery}&format=json`}>JSON</a></div></div>{sort.rows.length ? <div className="table-wrap"><table><thead><tr><SortableTh label="Meter" column="meter" sort={sort} /><SortableTh label="Tenant" column="tenantId" sort={sort} /><SortableTh label="Service" column="service" sort={sort} /><SortableTh label="Quantity" column="quantity" sort={sort} /><SortableTh label="Unit" column="unit" sort={sort} /><SortableTh label="Events" column="events" sort={sort} /></tr></thead><tbody>{sort.rows.map((row, index) => <tr key={`${row.meter}:${row.tenantId}:${index}`}><td className="primary">{row.meter}</td><td>{row.tenantId ?? "Unassigned"}</td><td>{row.service}</td><td>{format(row.quantity)}</td><td>{row.unit ?? "units"}</td><td>{row.events}</td></tr>)}</tbody></table></div> : <Empty />}</section></>;
+  return <><section className="metric-grid two"><Metric label="Ledger events" value={format(totalEvents)} detail="Idempotent durable records" /><Metric label="Active meters" value={String(new Set(rows.map((row) => row.meter)).size)} detail="Exact usage, never estimated" /></section><section className="panel"><div className="chart-heading"><PanelHeading title="Usage over time" subtitle="Exact quantities from the durable hourly meter ledger." />{meters.length > 1 ? <select aria-label="Usage meter" value={meter} onChange={(event) => setSelectedMeter(event.target.value)}>{meters.map((item) => <option value={item} key={item}>{item}</option>)}</select> : null}</div>{series.length ? <div className="single-chart"><Chart hours={series.map((row) => row.hour)} series={[{ label: `${meter} (${series[0]?.unit ?? "units"})`, values: series.map((row) => Number(row.quantity)) }]} /></div> : <Empty />}</section><section className="panel"><div className="panel-heading with-action"><PanelHeading title="Usage ledger" subtitle="Grouped by meter, customer, and service." /><div><a className="export" href={`/api/v1/usage/export?${exportQuery}`}>Export CSV</a><a className="export" href={`/api/v1/usage/export?${exportQuery}&format=json`}>JSON</a></div></div>{sort.rows.length ? <div className="table-wrap"><table><thead><tr><SortableTh label="Meter" column="meter" sort={sort} /><SortableTh label="Tenant" column="tenantId" sort={sort} /><SortableTh label="Service" column="service" sort={sort} /><SortableTh label="Quantity" column="quantity" sort={sort} /><SortableTh label="Unit" column="unit" sort={sort} /><SortableTh label="Events" column="events" sort={sort} /></tr></thead><tbody>{sort.rows.map((row, index) => <tr key={`${row.meter}:${row.tenantId}:${index}`}><td className="primary">{row.meter}</td><td>{row.tenantId ?? "Unassigned"}</td><td>{row.service}</td><td>{format(row.quantity)}</td><td>{row.unit ?? "units"}</td><td>{row.events}</td></tr>)}</tbody></table></div> : <Empty />}</section><EventRollupPanel hours={hours} navigate={navigate} /></>;
+}
+
+function EventRollupPanel({ hours, navigate }: { hours: number; navigate(path: string, mode?: "push" | "replace", search?: string): void }) {
+  const [rows, setRows] = useState<EventRollupRow[]>();
+  const [error, setError] = useState<string>();
+  const [nameInput, setNameInput] = useState("");
+  const [name, setName] = useState("");
+  useEffect(() => { const timer = setTimeout(() => setName(nameInput), 350); return () => clearTimeout(timer); }, [nameInput]);
+  useEffect(() => { setError(undefined); void loadEventRollup(hours, {}, name).then(setRows).catch((reason: Error) => setError(reason.message)); }, [hours, name]);
+  const sort = useSortableRows(rows ?? []);
+  const openJob = (jobId: string | number) => {
+    const next = new URLSearchParams();
+    next.set("view", "operations");
+    next.append("ctx", `jobId:${jobId}`);
+    navigate("/", "push", `?${next}`);
+  };
+  return <section className="panel">
+    <div className="panel-heading with-action"><PanelHeading title="Event usage rollup" subtitle="Numeric event metrics (ms, chars, tokens) grouped by day, model and job. A job opens its per-video view." /><input className="search" type="search" placeholder="Filter event name…" aria-label="Filter by event name" value={nameInput} onChange={(event) => setNameInput(event.target.value)} /></div>
+    {error ? <div className="error" role="alert">{error}</div> : null}
+    {!rows ? <Loading /> : sort.rows.length ? <div className="table-wrap"><table><thead><tr><SortableTh label="Day" column="day" sort={sort} /><SortableTh label="Event" column="name" sort={sort} /><SortableTh label="Provider" column="provider" sort={sort} /><SortableTh label="Model" column="model" sort={sort} /><SortableTh label="Job" column="jobId" sort={sort} /><SortableTh label="Episode" column="episodeId" sort={sort} /><SortableTh label="Calls" column="calls" sort={sort} /><SortableTh label="Errors" column="errors" sort={sort} /><SortableTh label="Total ms" column="totalMs" sort={sort} /><SortableTh label="Chars" column="chars" sort={sort} /><SortableTh label="Tokens" column="tokens" sort={sort} /></tr></thead><tbody>{sort.rows.map((row, index) => <tr key={`${row.day}:${row.name}:${row.model}:${row.jobId}:${index}`}><td className="primary">{row.day}</td><td>{row.name}</td><td>{row.provider ?? "—"}</td><td>{row.model ?? "—"}</td><td>{row.jobId === null ? "—" : <a href={`/?view=operations&ctx=${encodeURIComponent(`jobId:${row.jobId}`)}`} onClick={(event) => { event.preventDefault(); openJob(row.jobId!); }}>{row.jobId}</a>}</td><td>{row.episodeId ?? "—"}</td><td>{format(row.calls)}</td><td><Status bad={row.errors > 0}>{format(row.errors)}</Status></td><td>{row.totalMs === null ? "—" : format(row.totalMs)}</td><td>{row.chars === null ? "—" : format(row.chars)}</td><td>{row.tokens === null ? "—" : format(row.tokens)}</td></tr>)}</tbody></table></div> : <Empty />}
+  </section>;
 }
 
 function HealthView({ rows }: { rows: Health[] }) {

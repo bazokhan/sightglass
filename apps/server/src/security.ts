@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Algorithm, hash, verify } from "@node-rs/argon2";
@@ -12,8 +12,11 @@ export type AuthedRequest = Request & { auth?: { user: CurrentUser; sessionId: s
 type Row = Record<string, unknown>;
 export type ResolvedKey = { id: string; name: string; scopes: KeyScope[]; source: "env" | "database" };
 const KEY_USER: CurrentUser = { id: "api-key", email: "api-key", role: "user", mustChangePassword: false };
+const viewerUser = (name: string): CurrentUser => ({ id: "api-key", email: `read-only key: ${name}`, role: "user", mustChangePassword: false });
 const AUDIT_EVERY_MS = 600_000;
 const SESSION_COOKIE = "sg_session";
+const VIEW_COOKIE = "sg_view";
+const VIEW_TTL_MS = 8 * 3_600_000;
 const DAY = 86_400_000;
 
 export class Security {
@@ -78,7 +81,7 @@ export class Security {
   }
 
   require(request: AuthedRequest, response: Response, admin = false): CurrentUser | undefined {
-    const user = this.authenticate(request) ?? (admin ? undefined : this.authenticateKey(request));
+    const user = this.authenticate(request) ?? (admin ? undefined : (this.authenticateViewer(request) ?? this.authenticateKey(request)));
     if (!user) { response.status(401).json(apiError("authentication_required", "Sign in to continue.")); return; }
     if (admin && user.role !== "admin") { response.status(403).json(apiError("admin_required", "Administrator access is required.")); return; }
     if (!safeMethod(request.method) && request.header("x-csrf-token") !== request.auth?.csrfToken) { response.status(403).json(apiError("invalid_csrf", "Refresh the page and try again.")); return; }
@@ -96,10 +99,42 @@ export class Security {
     return KEY_USER;
   }
 
+  /** Exchanges a read-scoped API key for an 8 hour, read-only viewer cookie (signed, stateless). The cookie never reaches admin or write routes and dies when the key is revoked or loses the read scope. */
+  keyLogin(value: string | undefined, response: Response, ip?: string): { user: CurrentUser; csrfToken: string } {
+    const key = this.resolveKey(value);
+    if (!key || !key.scopes.includes("read")) { this.audit(undefined, "auth.key_login_failed", ip, {}); throw new PublicError(401, "invalid_credentials", "That access key is not valid or has no read scope."); }
+    const payload = Buffer.from(JSON.stringify({ k: key.id, e: Date.now() + VIEW_TTL_MS })).toString("base64url");
+    response.append("Set-Cookie", `${VIEW_COOKIE}=${payload}.${this.sign(payload)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${VIEW_TTL_MS / 1000}${config.secureCookies ? "; Secure" : ""}`);
+    this.audit(undefined, "auth.key_login", ip, { keyId: key.id, keyName: key.name, scope: "read" });
+    return { user: viewerUser(key.name), csrfToken: "" };
+  }
+
+  private sign(payload: string): string { return createHmac("sha256", this.secret).update(`view:${payload}`).digest("base64url"); }
+
+  private authenticateViewer(request: AuthedRequest): CurrentUser | undefined {
+    const raw = parseCookies(request.headers.cookie)[VIEW_COOKIE]; if (!raw) return;
+    const [payload, signature] = raw.split("."); if (!payload || !signature || !constantTimeEqual(signature, this.sign(payload))) return;
+    let claim: { k?: string; e?: number }; try { claim = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { k?: string; e?: number }; } catch { return; }
+    if (!claim.k || !claim.e || claim.e <= Date.now()) return;
+    if (!["GET", "HEAD"].includes(request.method)) return;
+    const path = request.originalUrl.split("?")[0] ?? "";
+    if (path.startsWith("/api/v1/admin/") || (path.startsWith("/api/v1/auth/") && path !== "/api/v1/auth/me")) return;
+    const key = this.keyById(claim.k); if (!key || !key.scopes.includes("read")) return;
+    this.noteKeyUse(key, "read", request.ip);
+    request.auth = { user: viewerUser(key.name), sessionId: "", csrfToken: "" };
+    return request.auth.user;
+  }
+
+  private keyById(id: string): ResolvedKey | undefined {
+    if (id === "env") return config.apiKey ? { id: "env", name: "SIGHTGLASS_API_KEY", scopes: config.apiKeyScopes, source: "env" } : undefined;
+    const row = this.database.prepare("SELECT id,name,key_prefix prefix,scopes FROM ingestion_keys WHERE id=? AND revoked_at IS NULL").get(id) as Row | undefined;
+    return row ? { id: String(row.id), name: String(row.name), scopes: effectiveScopes(String(row.prefix), String(row.scopes)), source: "database" } : undefined;
+  }
+
   logout(request: AuthedRequest, response: Response): void {
     this.authenticate(request);
     if (request.auth) this.database.prepare("DELETE FROM sessions WHERE id=?").run(request.auth.sessionId);
-    clearCookie(response);
+    clearCookie(response); response.append("Set-Cookie", `${VIEW_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${config.secureCookies ? "; Secure" : ""}`);
   }
 
   listUsers(): object[] { return this.database.prepare("SELECT id,email,role,status,must_change_password mustChangePassword,created_at createdAt FROM users ORDER BY created_at").all() as object[]; }

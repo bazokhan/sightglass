@@ -65,6 +65,27 @@ describe("HTTP server", () => {
     expect(events.some((row) => row.details.includes('"scope":"read"'))).toBe(true); expect(events.some((row) => row.details.includes('"scope":"ingest"'))).toBe(true); expect(JSON.stringify(events)).not.toContain(readKey);
   });
 
+  it("signs a read key into a read-only viewer session and revokes it with the key", async () => {
+    const created = await (await fetch(`${origin}/api/v1/admin/ingestion-keys`, { method: "POST", headers: { cookie, "content-type": "application/json", "x-csrf-token": csrf }, body: JSON.stringify({ name: "verifier", scopes: ["read"] }) })).json() as { key: string; id?: string };
+    const ingestOnly = String(((await (await fetch(`${origin}/api/v1/admin/ingestion-keys`, { method: "POST", headers: { cookie, "content-type": "application/json", "x-csrf-token": csrf }, body: JSON.stringify({ name: "ingest-only" }) })).json()) as { key: string }).key);
+    const login = (key: string) => fetch(`${origin}/api/v1/auth/key-login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key }) });
+    expect((await login(ingestOnly)).status).toBe(401); expect((await login("sg_notarealkeyatall000000")).status).toBe(401);
+    const ok = await login(created.key); expect(ok.status).toBe(200);
+    const viewer = (ok.headers.get("set-cookie") ?? "").split(";")[0]!; expect(viewer).toMatch(/^sg_view=/);
+    expect(JSON.stringify(await ok.json())).not.toContain(created.key);
+    const get = (path: string) => fetch(`${origin}${path}`, { headers: { cookie: viewer } });
+    expect((await get("/api/v1/auth/me")).status).toBe(200); expect((await get("/api/v1/summary")).status).toBe(200); expect((await get("/api/v1/usage/breakdown")).status).toBe(200);
+    expect((await get("/api/v1/admin/overview")).status).toBe(401); expect((await get("/api/v1/auth/setup-status")).status).toBe(200);
+    expect((await fetch(`${origin}/api/v1/admin/ingestion-keys`, { method: "POST", headers: { cookie: viewer, "content-type": "application/json" }, body: JSON.stringify({ name: "x" }) })).status).toBe(401);
+    expect((await fetch(`${origin}/api/v1/ingest`, { method: "POST", headers: { cookie: viewer, "content-type": "application/json" }, body: JSON.stringify({ protocol: 1, occurrences: [], meters: [], health: [] }) })).status).toBe(401);
+    expect((await fetch(`${origin}/api/v1/summary`, { headers: { cookie: `${viewer}x` } })).status).toBe(401);
+    const overview = await (await fetch(`${origin}/api/v1/admin/overview`, { headers: { cookie } })).json() as { ingestionKeys: Array<{ id: string; prefix: string }> };
+    const keyId = overview.ingestionKeys.find((item) => created.key.startsWith(item.prefix))!.id;
+    expect((await fetch(`${origin}/api/v1/admin/ingestion-keys/${keyId}`, { method: "DELETE", headers: { cookie, "x-csrf-token": csrf } })).status).toBeLessThan(300);
+    expect((await get("/api/v1/summary")).status).toBe(401);
+    const audit = new Store(join(directory, "test.sqlite")); const events = audit.database.prepare("SELECT event, details_json details FROM audit_log WHERE event LIKE 'auth.key_login%'").all() as Array<{ event: string; details: string }>; audit.database.close();
+    expect(events.some((row) => row.event === "auth.key_login")).toBe(true); expect(events.some((row) => row.event === "auth.key_login_failed")).toBe(true); expect(JSON.stringify(events)).not.toContain(created.key);
+  });
   it("enforces CSRF and supports one-time-visible named ingestion keys", async () => {
     const rejected = await fetch(`${origin}/api/v1/admin/ingestion-keys`, { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify({ name: "test" }) });
     expect(rejected.status).toBe(403);

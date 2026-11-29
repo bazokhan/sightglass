@@ -123,7 +123,18 @@ export class Store {
     const { where, params } = rangeWhere("hour", hour(from), hour(to), filters);
     const tenant = filters.tenantId ? " AND tenant_id = ?" : "";
     if (filters.tenantId) params.push(filters.tenantId);
-    return this.database.prepare(`SELECT meter, NULLIF(unit, '') unit, service, NULLIF(tenant_id, '') tenantId, SUM(quantity_sum) quantity, SUM(event_count) events FROM hourly_meter_aggregates WHERE ${where}${tenant} GROUP BY meter, unit, service, tenant_id ORDER BY quantity DESC`).all(...params) as object[];
+    return this.database.prepare(`SELECT meter, NULLIF(unit, '') unit, service, NULLIF(tenant_id, '') tenantId, SUM(quantity_sum) quantity, SUM(event_count) events, SUM(failure_count) failures, ROUND(SUM(cost_usd_sum), 6) costUsd FROM hourly_meter_aggregates WHERE ${where}${tenant} GROUP BY meter, unit, service, tenant_id ORDER BY quantity DESC`).all(...params) as object[];
+  }
+
+  usageBreakdown(from: string, to: string, by: string, filters: TelemetryFilters & { value?: string; meter?: string } = {}): object[] {
+    if (!/^[A-Za-z0-9_.-]{1,64}$/.test(by)) throw new Error("Invalid breakdown key.");
+    const { where, params } = rangeWhere("m.timestamp", from, to, { ...(filters.service ? { service: filters.service } : {}), ...(filters.environment ? { environment: filters.environment } : {}) });
+    const scoped = where.replace(/(^| AND )(service|environment) =/g, "$1m.$2 =");
+    const key = `COALESCE(NULLIF(json_extract(m.attributes_json, '$."${by}"'), ''), NULLIF(json_extract(o.context_json, '$."${by}"'), ''))`;
+    const extra: string[] = []; const values: Array<string | number> = [...params];
+    if (filters.value) { extra.push(`${key} = ?`); values.push(filters.value); } else extra.push(`${key} IS NOT NULL`);
+    if (filters.meter) { extra.push("m.meter = ?"); values.push(filters.meter); }
+    return this.database.prepare(`SELECT ${key} "group", m.meter, NULLIF(m.unit, '') unit, m.service, SUM(m.quantity) quantity, COUNT(*) events, SUM(CASE WHEN json_extract(m.attributes_json, '$.ok') IN (0, 'false') THEN 1 ELSE 0 END) failures, ROUND(SUM(CAST(json_extract(m.attributes_json, '$.costUsd') AS REAL)), 6) costUsd, ROUND(SUM(CAST(json_extract(m.attributes_json, '$.ms') AS REAL)), 1) totalMs, MIN(m.timestamp) firstSeen, MAX(m.timestamp) lastSeen FROM meters m LEFT JOIN occurrences o ON o.id = m.occurrence_id WHERE ${scoped} AND ${extra.join(" AND ")} GROUP BY "group", m.meter, m.unit, m.service ORDER BY lastSeen DESC, quantity DESC LIMIT 500`).all(...values) as object[];
   }
 
   usageTrend(from: string, to: string, filters: TelemetryFilters = {}): object[] {
@@ -184,7 +195,8 @@ export class Store {
     const inserted = this.database.prepare("INSERT OR IGNORE INTO meters (id, occurrence_id, timestamp, service, environment, tenant_id, meter, unit, quantity, attributes_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(value.id, value.occurrenceId, value.timestamp, value.service, value.environment, value.tenantId ?? null, value.meter, value.unit ?? null, value.quantity, JSON.stringify(value.attributes));
     if (!inserted.changes) return;
     const hour = `${value.timestamp.slice(0, 13)}:00:00.000Z`;
-    this.database.prepare("INSERT INTO hourly_meter_aggregates (hour, service, environment, tenant_id, meter, unit, quantity_sum, event_count) VALUES (?, ?, ?, ?, ?, ?, ?, 1) ON CONFLICT(hour, service, environment, tenant_id, meter, unit) DO UPDATE SET quantity_sum=quantity_sum+excluded.quantity_sum, event_count=event_count+1").run(hour, value.service, value.environment, value.tenantId ?? "", value.meter, value.unit ?? "", value.quantity);
+    const failed = [0, "false", false].includes(value.attributes.ok as never) ? 1 : 0; const cost = Number(value.attributes.costUsd); const costUsd = Number.isFinite(cost) ? cost : 0;
+    this.database.prepare("INSERT INTO hourly_meter_aggregates (hour, service, environment, tenant_id, meter, unit, quantity_sum, event_count, failure_count, cost_usd_sum) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?) ON CONFLICT(hour, service, environment, tenant_id, meter, unit) DO UPDATE SET quantity_sum=quantity_sum+excluded.quantity_sum, event_count=event_count+1, failure_count=failure_count+excluded.failure_count, cost_usd_sum=cost_usd_sum+excluded.cost_usd_sum").run(hour, value.service, value.environment, value.tenantId ?? "", value.meter, value.unit ?? "", value.quantity, failed, costUsd);
   }
 
   private insertHealth(value: HealthSample): void {
@@ -207,6 +219,10 @@ export class Store {
     this.applyMigration(2, () => this.createAggregateSchema());
     this.applyMigration(3, () => this.createOperationsSchema());
     this.applyMigration(4, () => this.database.exec("ALTER TABLE ingestion_keys ADD COLUMN scopes TEXT NOT NULL DEFAULT 'ingest'"));
+    this.applyMigration(5, () => {
+      this.database.exec("ALTER TABLE hourly_meter_aggregates ADD COLUMN failure_count INTEGER NOT NULL DEFAULT 0; ALTER TABLE hourly_meter_aggregates ADD COLUMN cost_usd_sum REAL NOT NULL DEFAULT 0");
+      this.database.exec(`UPDATE hourly_meter_aggregates SET failure_count = COALESCE((SELECT SUM(CASE WHEN json_extract(m.attributes_json, '$.ok') IN (0, 'false') THEN 1 ELSE 0 END) FROM meters m WHERE substr(m.timestamp, 1, 13) || ':00:00.000Z' = hourly_meter_aggregates.hour AND m.service = hourly_meter_aggregates.service AND m.environment = hourly_meter_aggregates.environment AND COALESCE(m.tenant_id, '') = hourly_meter_aggregates.tenant_id AND m.meter = hourly_meter_aggregates.meter AND COALESCE(m.unit, '') = hourly_meter_aggregates.unit), 0), cost_usd_sum = COALESCE((SELECT SUM(CAST(json_extract(m.attributes_json, '$.costUsd') AS REAL)) FROM meters m WHERE substr(m.timestamp, 1, 13) || ':00:00.000Z' = hourly_meter_aggregates.hour AND m.service = hourly_meter_aggregates.service AND m.environment = hourly_meter_aggregates.environment AND COALESCE(m.tenant_id, '') = hourly_meter_aggregates.tenant_id AND m.meter = hourly_meter_aggregates.meter AND COALESCE(m.unit, '') = hourly_meter_aggregates.unit), 0)`);
+    });
   }
 
   private createOperationsSchema(): void {

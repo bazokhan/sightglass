@@ -51,6 +51,8 @@ The first account is always an administrator. Administrators can invite users by
 
 ### API key scopes
 
+`GET /api/v1/usage/breakdown?by=jobId` groups meters by a context or meter attribute key (optional `value`, `meter`, `service`, `environment`, `from`, `to`). Each row has quantity, events, failures (`ok` false), `costUsd` and `totalMs` from the meter attributes `ok`, `costUsd` and `ms`. `/api/v1/usage` also reports `failures` and `costUsd`.
+
 Every key carries scopes. `ingest` (the default) lets a key send telemetry to `POST /api/v1/ingest`. `read` lets a key call the read-only dashboard routes (`GET /api/v1/summary`, `/occurrences`, `/errors`, `/dependencies`, `/usage`, `/health`, ...) with `Authorization: Bearer <key>` and no session. A key never reaches `/api/v1/auth/*`, `/api/v1/admin/*` or any write route through the `read` scope, and an ingest-only key cannot read.
 
 - Create keys with scopes under **Settings → Keys** (tick "Also allow reading telemetry"), or `POST /api/v1/admin/ingestion-keys` with `{"name": "...", "scopes": ["ingest", "read"]}`. Change them later with `PATCH /api/v1/admin/ingestion-keys/:id` or the Add/Remove read button.

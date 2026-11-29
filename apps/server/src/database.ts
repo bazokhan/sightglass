@@ -102,6 +102,23 @@ export class Store {
     return this.database.prepare(`SELECT source_operation sourceOperation, host, method, path, SUM(call_count) calls, SUM(error_count) errors, ROUND(SUM(duration_sum) / SUM(call_count), 2) averageMs, ROUND(MAX(duration_max), 2) slowestMs FROM hourly_dependency_aggregates WHERE ${where} GROUP BY source_operation, host, method, path ORDER BY calls DESC LIMIT 50`).all(...params) as object[];
   }
 
+  dependencyHosts(from: string, to: string, filters: TelemetryFilters = {}): object[] {
+    const { where, params } = rangeWhere("hour", hour(from), hour(to), filters);
+    return this.database.prepare(`SELECT host, SUM(call_count) calls, SUM(error_count) errors, ROUND(SUM(duration_sum) / SUM(call_count), 2) averageMs, ROUND(MAX(duration_max), 2) slowestMs, COUNT(DISTINCT source_operation) operations, COUNT(DISTINCT path) paths FROM hourly_dependency_aggregates WHERE ${where} GROUP BY host ORDER BY calls DESC LIMIT 100`).all(...params) as object[];
+  }
+
+  eventRollup(from: string, to: string, filters: { service?: string; environment?: string; context?: Array<{ key: string; value: string }>; name?: string } = {}): object[] {
+    const base: { from: string; to: string; service?: string; environment?: string; context?: Array<{ key: string; value: string }> } = { from, to };
+    if (filters.service) base.service = filters.service;
+    if (filters.environment) base.environment = filters.environment;
+    if (filters.context?.length) base.context = filters.context;
+    const { clauses, params } = occurrenceWhere(base);
+    const extra: Array<string | number> = [];
+    let nameClause = "";
+    if (filters.name) { nameClause = " AND json_extract(ev.value, '$.name') LIKE ? ESCAPE '\\'"; extra.push(`%${filters.name.replace(/[\\%_]/g, (match) => `\\${match}`)}%`); }
+    return this.database.prepare(`SELECT substr(started_at, 1, 10) day, json_extract(ev.value, '$.name') name, json_extract(ev.value, '$.attributes.provider') provider, json_extract(ev.value, '$.attributes.model') model, json_extract(context_json, '$.jobId') jobId, json_extract(context_json, '$.episodeId') episodeId, COUNT(*) calls, SUM(CASE WHEN json_extract(ev.value, '$.attributes.status') = 'error' THEN 1 ELSE 0 END) errors, ROUND(SUM(CAST(json_extract(ev.value, '$.attributes.ms') AS REAL)), 1) totalMs, SUM(CAST(json_extract(ev.value, '$.attributes.chars') AS REAL)) chars, SUM(CAST(json_extract(ev.value, '$.attributes.tokens') AS REAL)) tokens FROM occurrences, json_each(occurrences.payload_json, '$.events') ev WHERE ${clauses.join(" AND ")}${nameClause} GROUP BY day, name, provider, model, jobId, episodeId ORDER BY day DESC, calls DESC LIMIT 500`).all(...params, ...extra) as object[];
+  }
+
   usage(from: string, to: string, filters: TelemetryFilters & { tenantId?: string } = {}): object[] {
     const { where, params } = rangeWhere("hour", hour(from), hour(to), filters);
     const tenant = filters.tenantId ? " AND tenant_id = ?" : "";

@@ -7,6 +7,28 @@ function positiveInteger(name: string, fallback: number): number {
   return value;
 }
 
+export const KEY_SCOPES = ["ingest", "read"] as const;
+export type KeyScope = (typeof KEY_SCOPES)[number];
+
+export function parseScopes(value: string | undefined, fallback: KeyScope[]): KeyScope[] {
+  if (!value || !value.trim()) return fallback;
+  const scopes = value.split(/[+,\s]+/).filter(Boolean);
+  const invalid = scopes.filter((scope) => !(KEY_SCOPES as readonly string[]).includes(scope));
+  if (invalid.length) throw new Error(`Unknown API key scope: ${invalid.join(", ")}`);
+  return [...new Set(scopes)] as KeyScope[];
+}
+
+// SIGHTGLASS_KEY_SCOPES="sg_abcdefgh:ingest+read;sg_12345678:ingest" overrides the stored scopes of keys by their public prefix.
+function parseOverrides(value: string | undefined): Record<string, KeyScope[]> {
+  const result: Record<string, KeyScope[]> = {};
+  for (const entry of (value ?? "").split(";").map((item) => item.trim()).filter(Boolean)) {
+    const split = entry.indexOf(":");
+    if (split < 1) throw new Error("SIGHTGLASS_KEY_SCOPES entries look like <key prefix>:<scope>+<scope>");
+    result[entry.slice(0, split)] = parseScopes(entry.slice(split + 1), []);
+  }
+  return result;
+}
+
 export const config = Object.freeze({
   port: positiveInteger("SIGHTGLASS_PORT", 7777),
   databasePath: process.env.SIGHTGLASS_DATABASE_PATH
@@ -16,6 +38,8 @@ export const config = Object.freeze({
     ? resolve(process.env.SIGHTGLASS_DASHBOARD_PATH)
     : fileURLToPath(new URL("../../dashboard/dist", import.meta.url)),
   apiKey: process.env.SIGHTGLASS_API_KEY,
+  apiKeyScopes: parseScopes(process.env.SIGHTGLASS_API_KEY_SCOPES, ["ingest"]),
+  keyScopeOverrides: parseOverrides(process.env.SIGHTGLASS_KEY_SCOPES),
   publicUrl: process.env.SIGHTGLASS_PUBLIC_URL,
   installationSecret: process.env.SIGHTGLASS_SECRET,
   trustProxy: process.env.SIGHTGLASS_TRUST_PROXY === "true",

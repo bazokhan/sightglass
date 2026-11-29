@@ -55,12 +55,31 @@ describe("SQLite store", () => {
     const range = ["2000-01-01T00:00:00.000Z", "2100-01-01T00:00:00.000Z"] as const;
     expect(store.summary(...range, { service: "shop", environment: "test" })).toHaveLength(1);
     expect(store.summary(...range, { environment: "missing" })).toHaveLength(0);
-    expect(store.occurrences({ from: range[0], to: range[1], environment: "production", limit: 50, offset: 0 })).toHaveLength(1);
+    expect(store.occurrences({ from: range[0], to: range[1], environment: "production", limit: 50, offset: 0 })).toMatchObject({ total: 1 });
     expect(store.databaseRanking(...range, { service: "worker" })).toHaveLength(0);
     expect(store.usage(...range, { service: "shop", environment: "test" })).toHaveLength(1);
     expect(store.usageRows(...range, { environment: "production" })).toHaveLength(0);
     expect(store.health(...range, { service: "shop", environment: "test" })).toHaveLength(1);
     expect(store.services()).toEqual(expect.arrayContaining([expect.objectContaining({ service: "shop", environment: "test" }), expect.objectContaining({ service: "worker", environment: "production" })]));
+    store.database.close();
+  });
+
+  it("searches occurrences with free text and business context, and groups errors", () => {
+    const store = new Store(":memory:"); const first = occurrence(); const second = occurrence(); second.id = "occ-2"; second.operation = "refund"; second.context = { tenantId: "tenant-2", userId: "user-9" }; second.error = { type: "PaymentError", message: "card declined\nstack line" }; second.database.operations = []; second.dependencies = []; second.usage = [];
+    store.ingest({ protocol: 1, occurrences: [first, second], meters: [], health: [] });
+    const range = { from: "2000-01-01T00:00:00.000Z", to: "2100-01-01T00:00:00.000Z" };
+    expect(store.occurrences({ ...range, q: "refund", limit: 50, offset: 0 })).toMatchObject({ total: 1 });
+    expect(store.occurrences({ ...range, q: "PaymentError", limit: 50, offset: 0 }).rows[0]).toMatchObject({ id: "occ-2" });
+    expect(store.occurrences({ ...range, q: "100%", limit: 50, offset: 0 })).toMatchObject({ total: 0 });
+    expect(store.occurrences({ ...range, context: [{ key: "tenantId", value: "tenant-1" }], limit: 50, offset: 0 })).toMatchObject({ total: 1 });
+    expect(store.occurrences({ ...range, context: [{ key: "tenantId", value: "tenant-1" }, { key: "userId", value: "user-9" }], limit: 50, offset: 0 })).toMatchObject({ total: 0 });
+    expect(store.contextKeys(range.from, range.to)).toEqual(["tenantId", "userId"]);
+    const errors = store.errors(range.from, range.to) as Array<Record<string, unknown>>;
+    expect(errors).toHaveLength(2);
+    expect(errors).toEqual(expect.arrayContaining([expect.objectContaining({ operation: "refund", type: "PaymentError", message: "card declined", count: 1, sampleId: "occ-2" }), expect.objectContaining({ operation: "checkout", type: "UnknownError", message: "(no error detail)", count: 1, sampleId: "occ-1" })]));
+    const trend = store.operationTrend("checkout", range.from, range.to) as Array<Record<string, unknown>>;
+    expect(trend).toHaveLength(1); expect(trend[0]).toMatchObject({ calls: 1, errors: 1, p50: 120, p95: 120, p99: 120 });
+    expect(store.operationTrend("missing", range.from, range.to)).toHaveLength(0);
     store.database.close();
   });
 });

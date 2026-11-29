@@ -82,6 +82,24 @@ describe("SQLite store", () => {
     expect(store.operationTrend("missing", range.from, range.to)).toHaveLength(0);
     store.database.close();
   });
+  it("rolls up event metrics by day, model and job, and ranks dependency hosts", () => {
+    const store = new Store(":memory:");
+    const first = occurrence(); first.events = [{ id: "ev-1", name: "planner.provider", atMs: 5, attributes: { provider: "openai", model: "gpt-5", status: "success", ms: 800, chars: 1200, tokens: 300 } }]; first.context = { tenantId: "tenant-1", jobId: "job-7", episodeId: "ep-3" };
+    const second = occurrence(); second.id = "occ-2"; second.events = [{ id: "ev-2", name: "planner.provider", atMs: 6, attributes: { provider: "openai", model: "gpt-5", status: "error", ms: 400, chars: 600, tokens: 150 } }]; second.context = { jobId: "job-7", episodeId: "ep-3" }; second.database.operations = []; second.dependencies = []; second.usage = [];
+    store.ingest({ protocol: 1, occurrences: [first, second], meters: [], health: [] });
+    const range = ["2000-01-01T00:00:00.000Z", "2100-01-01T00:00:00.000Z"] as const;
+    const rollup = store.eventRollup(range[0], range[1]) as Array<Record<string, unknown>>;
+    expect(rollup).toHaveLength(1);
+    expect(rollup[0]).toMatchObject({ name: "planner.provider", provider: "openai", model: "gpt-5", jobId: "job-7", episodeId: "ep-3", calls: 2, errors: 1, totalMs: 1200, chars: 1800, tokens: 450 });
+    expect(store.eventRollup(range[0], range[1], { name: "planner" })).toHaveLength(1);
+    expect(store.eventRollup(range[0], range[1], { name: "missing" })).toHaveLength(0);
+    expect(store.eventRollup(range[0], range[1], { context: [{ key: "jobId", value: "job-7" }] })).toHaveLength(1);
+    expect(store.eventRollup(range[0], range[1], { service: "missing" })).toHaveLength(0);
+    const hosts = store.dependencyHosts(range[0], range[1]) as Array<Record<string, unknown>>;
+    expect(hosts).toHaveLength(1);
+    expect(hosts[0]).toMatchObject({ host: "payments.example", calls: 1, errors: 1, operations: 1 });
+    store.database.close();
+  });
 });
 
 function health(id: string, pid: number, uptimeSeconds: number) { return { id, service: "shop", environment: "test", timestamp: new Date(Date.now() + (id.endsWith("2") ? 1000 : 0)).toISOString(), cpuPercent: 1, memoryRssBytes: 2, memoryHeapUsedBytes: 1, eventLoopLagMs: 0, uptimeSeconds, pid, hostMemoryTotalBytes: 10, hostMemoryFreeBytes: 5, hostLoad1m: 0 }; }

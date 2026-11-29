@@ -6,6 +6,8 @@ export type ErrorGroup = { operation: string; type: string; message: string; cou
 export type OperationTrend = { hour: string; calls: number; errors: number; errorRate: number; averageMs: number; p50: number; p95: number; p99: number; dbShare: number };
 export type Meta = { successRetentionDays: number; errorRetentionDays: number; aggregateRetentionDays: number };
 export type Ranking = Record<string, string | number | null>;
+export type DependencyHost = { host: string; calls: number; errors: number; averageMs: number; slowestMs: number; operations: number; paths: number };
+export type EventRollupRow = { day: string; name: string; provider: string | null; model: string | null; jobId: string | number | null; episodeId: string | number | null; calls: number; errors: number; totalMs: number | null; chars: number | null; tokens: number | null };
 export type Usage = { meter: string; unit: string | null; service: string; tenantId: string | null; quantity: number; events: number };
 export type Trend = { hour: string; calls: number; errors: number; errorRate: number; averageMs: number; p95: number };
 export type UsageTrend = { hour: string; meter: string; unit: string | null; quantity: number; events: number };
@@ -63,11 +65,12 @@ export function loadDashboard(hours: number, filters: { service: string; environ
     get<OccurrencePage>(`/api/v1/occurrences${query}`),
     get<Ranking[]>(`/api/v1/database${query}`),
     get<Ranking[]>(`/api/v1/dependencies${query}`),
+    get<DependencyHost[]>(`/api/v1/dependencies/hosts${query}`),
     get<Usage[]>(`/api/v1/usage${query}`),
     get<UsageTrend[]>(`/api/v1/usage/trend${query}`),
     get<Health[]>(`/api/v1/health${query}`),
     get<ServiceOption[]>("/api/v1/services"),
-  ]).then(([summary, trend, occurrences, database, dependencies, usage, usageTrend, health, services]) => ({ summary, trend, occurrences: occurrences.rows, database, dependencies, usage, usageTrend, health, services, from, query: parameters.toString() }));
+  ]).then(([summary, trend, occurrences, database, dependencies, dependencyHosts, usage, usageTrend, health, services]) => ({ summary, trend, occurrences: occurrences.rows, database, dependencies, dependencyHosts, usage, usageTrend, health, services, from, query: parameters.toString() }));
 }
 
 export const loadOccurrence = (id: string) => get<Record<string, any>>(`/api/v1/occurrences/${encodeURIComponent(id)}`);
@@ -90,4 +93,5 @@ export const loadErrors = (hours: number, filters: OccurrenceFilters) => get<Err
 export const loadContextKeys = (hours: number, filters: OccurrenceFilters) => get<string[]>(`/api/v1/context-keys${occurrenceQuery(hours, filters)}`);
 export const loadTrace = (traceId: string) => get<Array<Record<string, any>>>(`/api/v1/traces/${encodeURIComponent(traceId)}`);
 export const loadOperationTrend = (operation: string, hours: number, filters: OccurrenceFilters) => get<OperationTrend[]>(`/api/v1/operations/${encodeURIComponent(operation)}/trend${occurrenceQuery(hours, filters)}`);
+export const loadEventRollup = (hours: number, filters: OccurrenceFilters, name = "") => get<EventRollupRow[]>(`/api/v1/events/rollup${occurrenceQuery(hours, filters, name ? { name } : {})}`);
 export const loadMeta = () => get<Meta>("/api/v1/meta");

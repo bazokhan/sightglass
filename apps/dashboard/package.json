@@ -1,6 +1,6 @@
 {
   "name": "@bazokhan/sightglass-dashboard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,7 +11,8 @@
   "dependencies": {
     "lucide-react": "^1.45.0",
     "react": "^19.1.1",
-    "react-dom": "^19.1.1"
+    "react-dom": "^19.1.1",
+    "uplot": "^1.6.32"
   },
   "devDependencies": {
     "@types/react": "^19.1.12",

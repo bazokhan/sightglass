@@ -49,12 +49,35 @@ export class Store {
     });
   }
 
-  occurrences(filters: { from: string; to: string; service?: string; environment?: string; operation?: string; status?: string; limit: number; offset: number }): object[] {
-    const clauses = ["started_at >= ?", "started_at <= ?"];
-    const params: Array<string | number> = [filters.from, filters.to];
-    for (const [column, value] of [["service", filters.service], ["environment", filters.environment], ["operation", filters.operation], ["status", filters.status]] as const) if (value) { clauses.push(`${column} = ?`); params.push(value); }
-    params.push(filters.limit, filters.offset);
-    return (this.database.prepare(`SELECT id, operation, started_at startedAt, duration_ms durationMs, status, service, environment, trace_id traceId, parent_id parentId, context_json context, error_json error FROM occurrences WHERE ${clauses.join(" AND ")} ORDER BY started_at DESC LIMIT ? OFFSET ?`).all(...params) as Row[]).map(hydrateListRow);
+  occurrences(filters: { from: string; to: string; service?: string; environment?: string; operation?: string; status?: string; q?: string; context?: Array<{ key: string; value: string }>; limit: number; offset: number }): { rows: object[]; total: number } {
+    const { clauses, params } = occurrenceWhere(filters);
+    const where = clauses.join(" AND ");
+    const total = Number((this.database.prepare(`SELECT COUNT(*) count FROM occurrences WHERE ${where}`).get(...params) as Row).count);
+    const rows = (this.database.prepare(`SELECT id, operation, started_at startedAt, duration_ms durationMs, status, service, environment, trace_id traceId, parent_id parentId, context_json context, error_json error FROM occurrences WHERE ${where} ORDER BY started_at DESC LIMIT ? OFFSET ?`).all(...params, filters.limit, filters.offset) as Row[]).map(hydrateListRow);
+    return { rows, total };
+  }
+
+  errors(from: string, to: string, filters: TelemetryFilters = {}): object[] {
+    const { clauses, params } = occurrenceWhere({ from, to, ...filters, status: "error" });
+    const groupedType = "COALESCE(json_extract(error_json, '$.type'), 'UnknownError')";
+    const groupedMessage = "COALESCE(substr(json_extract(error_json, '$.message'), 1, instr(json_extract(error_json, '$.message') || char(10), char(10)) - 1), '(no error detail)')";
+    const rows = this.database.prepare(`SELECT operation, ${groupedType} type, ${groupedMessage} message, COUNT(*) count, MIN(started_at) firstSeen, MAX(started_at) lastSeen FROM occurrences WHERE ${clauses.join(" AND ")} GROUP BY operation, type, message ORDER BY count DESC, lastSeen DESC LIMIT 200`).all(...params) as Row[];
+    const sample = this.database.prepare(`SELECT id FROM occurrences WHERE status = 'error' AND started_at >= ? AND started_at <= ? AND operation = ? AND ${groupedType} = ? AND ${groupedMessage} = ? ORDER BY started_at DESC LIMIT 1`);
+    return rows.map((row) => ({ ...row, sampleId: String((sample.get(from, to, String(row.operation), String(row.type), String(row.message)) as Row | undefined)?.id ?? "") }));
+  }
+
+  contextKeys(from: string, to: string, filters: TelemetryFilters = {}): string[] {
+    const { clauses, params } = occurrenceWhere({ from, to, ...filters });
+    return (this.database.prepare(`SELECT DISTINCT keys.key FROM occurrences, json_each(occurrences.context_json) keys WHERE ${clauses.join(" AND ")} ORDER BY keys.key LIMIT 100`).all(...params) as Row[]).map((row) => String(row.key));
+  }
+
+  operationTrend(operation: string, from: string, to: string, filters: TelemetryFilters = {}): object[] {
+    const { where, params } = rangeWhere("hour", hour(from), hour(to), filters);
+    const rows = this.database.prepare(`SELECT hour, SUM(call_count) calls, SUM(error_count) errors, SUM(duration_sum) duration_sum, SUM(db_duration_sum) db_duration_sum, GROUP_CONCAT(latencies_json, '|') latency_groups FROM hourly_aggregates WHERE operation = ? AND ${where} GROUP BY hour ORDER BY hour`).all(operation, ...params) as Row[];
+    return rows.map((row) => {
+      const latencies = String(row.latency_groups ?? "").split("|").flatMap((group) => safeNumbers(group));
+      return { hour: row.hour, calls: row.calls, errors: row.errors, errorRate: percent(Number(row.errors), Number(row.calls)), averageMs: ratio(Number(row.duration_sum), Number(row.calls)), p50: percentile(latencies, 0.5), p95: percentile(latencies, 0.95), p99: percentile(latencies, 0.99), dbShare: percent(Number(row.db_duration_sum), Number(row.duration_sum)) };
+    });
   }
 
   occurrence(id: string): object | undefined {
@@ -248,6 +271,15 @@ export class Store {
   }
 }
 
+
+function occurrenceWhere(filters: { from: string; to: string; service?: string; environment?: string; operation?: string; status?: string; q?: string; context?: Array<{ key: string; value: string }> }): { clauses: string[]; params: Array<string | number> } {
+  const clauses = ["started_at >= ?", "started_at <= ?"];
+  const params: Array<string | number> = [filters.from, filters.to];
+  for (const [column, value] of [["service", filters.service], ["environment", filters.environment], ["operation", filters.operation], ["status", filters.status]] as const) if (value) { clauses.push(`${column} = ?`); params.push(value); }
+  if (filters.q) { const escaped = `%${filters.q.replace(/[\\%_]/g, (match) => `\\${match}`)}%`; clauses.push("(operation LIKE ? ESCAPE '\\' OR error_json LIKE ? ESCAPE '\\' OR context_json LIKE ? ESCAPE '\\')"); params.push(escaped, escaped, escaped); }
+  for (const pair of filters.context ?? []) { clauses.push("CAST(json_extract(context_json, ?) AS TEXT) = ?"); params.push(`$.${pair.key}`, pair.value); }
+  return { clauses, params };
+}
 function safeNumbers(json: string): number[] { try { const value = JSON.parse(json); return Array.isArray(value) ? value.filter((item): item is number => typeof item === "number") : []; } catch { return []; } }
 function rangeWhere(column: string, from: string, to: string, filters: TelemetryFilters): { where: string; params: Array<string | number> } {
   const clauses = [`${column} >= ?`, `${column} <= ?`];

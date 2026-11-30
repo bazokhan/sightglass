@@ -132,3 +132,47 @@ describe("SQLite store", () => {
 });
 
 function health(id: string, pid: number, uptimeSeconds: number) { return { id, service: "shop", environment: "test", timestamp: new Date(Date.now() + (id.endsWith("2") ? 1000 : 0)).toISOString(), cpuPercent: 1, memoryRssBytes: 2, memoryHeapUsedBytes: 1, eventLoopLagMs: 0, uptimeSeconds, pid, hostMemoryTotalBytes: 10, hostMemoryFreeBytes: 5, hostLoad1m: 0 }; }
+
+describe("windows shorter than an hour", () => {
+  const at = (minutes: number) => new Date(Date.UTC(2026, 10, 30, 20, minutes, 0)).toISOString();
+  const make = (id: string, minutes: number, status: "success" | "error", durationMs: number): Occurrence => ({ ...occurrence(), id, startedAt: at(minutes), status, durationMs, database: { queryCount: 0, totalDurationMs: 0, operations: [] }, dependencies: [] });
+
+  it("counts only the occurrences inside the window, not the whole clock hour", () => {
+    const store = new Store(":memory:");
+    // All inside the 20:00 clock hour: two outside the last-5-minutes window, three inside.
+    store.ingest({ protocol: 1, occurrences: [make("a", 1, "success", 10), make("b", 20, "success", 10), make("c", 52, "success", 100), make("d", 54, "error", 300), make("e", 56, "success", 200)], meters: [], health: [] });
+    const rows = store.summary(at(51), at(57)) as Array<Record<string, number>>;
+    expect(rows[0]?.calls).toBe(3); expect(rows[0]?.errors).toBe(1);
+    expect(rows[0]?.averageMs).toBe(200);
+    expect(rows[0]).toMatchObject({ p50: 200, p95: 300, p99: 300, errorRate: 33 });
+    const trend = store.trend(at(51), at(57)) as Array<Record<string, unknown>>;
+    expect(trend.map((row) => row.calls)).toEqual([1, 1, 1]);
+    expect(trend.map((row) => row.hour)).toEqual([at(52), at(54), at(56)]);
+    // Longer windows still use hourly aggregates.
+    expect((store.summary(at(0), at(59)) as Array<Record<string, number>>)[0]?.calls).toBe(5);
+    expect((store.summary("2026-11-29T00:00:00.000Z", "2026-12-01T00:00:00.000Z") as Array<Record<string, number>>)[0]?.calls).toBe(5);
+    store.database.close();
+  });
+
+  it("applies the service filter", () => {
+    const store = new Store(":memory:");
+    store.ingest({ protocol: 1, occurrences: [{ ...make("a", 52, "success", 10), service: "one" }, { ...make("b", 53, "success", 10), service: "two" }], meters: [], health: [] });
+    const rows = store.summary(at(51), at(57), { service: "two" }) as Array<Record<string, unknown>>;
+    expect(rows).toHaveLength(1); expect(rows[0]?.service).toBe("two");
+    store.database.close();
+  });
+
+  it("ranks database and dependency calls inside the window only, and honours the environment filter", () => {
+    const store = new Store(":memory:"); const now = Date.now();
+    const inside = { ...occurrence(), id: "in", startedAt: new Date(now - 60_000).toISOString() };
+    store.ingest({ protocol: 1, occurrences: [inside], meters: [], health: [] });
+    const from = new Date(now - 5 * 60_000).toISOString(); const to = new Date(now).toISOString();
+    expect(store.databaseRanking(from, to)).toHaveLength(1);
+    expect(store.dependencyRanking(from, to)).toHaveLength(1);
+    expect(store.dependencyHosts(from, to)).toHaveLength(1);
+    expect(store.databaseRanking(from, to, { environment: "test" })).toHaveLength(1);
+    expect(store.databaseRanking(from, to, { environment: "other" })).toHaveLength(0);
+    expect(store.dependencyRanking(new Date(now - 3 * 3_600_000).toISOString(), new Date(now - 2 * 3_600_000).toISOString())).toHaveLength(0);
+    store.database.close();
+  });
+});

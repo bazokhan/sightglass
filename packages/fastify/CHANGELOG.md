@@ -1,5 +1,12 @@
 # @bazokhan/sightglass-fastify
 
+## 0.1.16
+
+### Patch Changes
+
+- Updated dependencies
+  - @bazokhan/sightglass-core@0.1.16
+
 ## 0.1.15
 
 ### Patch Changes

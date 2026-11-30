@@ -1,5 +1,11 @@
 # @bazokhan/sightglass-core
 
+## 0.1.16
+
+### Patch Changes
+
+- Windows up to an hour (Last 5 minutes, Last hour) now read raw occurrences with bounded SQL aggregation, including the Database and Dependencies rankings, unless the window holds over 250,000 occurrences. Hourly aggregates floored the window to whole clock hours, so Overview totals and the chart axis covered up to two hours. The chart uses minute or 5-minute steps for these windows.
+
 ## 0.1.15
 
 ### Patch Changes

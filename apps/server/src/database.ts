@@ -31,7 +31,47 @@ export class Store {
     }
   }
 
+  // Hourly aggregates cannot answer a window shorter than an hour: flooring the bounds to the hour returned whole
+  // clock-hours, so "Last 5 minutes" showed up to two hours of calls. Short windows read the raw occurrences instead.
+  // Raw reads are used for windows up to an hour, unless the window holds more than RAW_ROW_LIMIT occurrences. SQLite
+  // calls are synchronous, so a huge window would hold the event loop; those fall back to hourly aggregates.
+  private shortWindow(from: string, to: string, filters: TelemetryFilters = {}): boolean {
+    const span = new Date(to).valueOf() - new Date(from).valueOf();
+    if (!(span >= 0 && span <= SHORT_WINDOW_MS)) return false;
+    const { where, params } = this.rawWhere(from, to, filters);
+    return Number((this.database.prepare(`SELECT COUNT(*) count FROM (SELECT 1 FROM occurrences WHERE ${where} LIMIT ${RAW_ROW_LIMIT + 1})`).get(...params) as Row).count) <= RAW_ROW_LIMIT;
+  }
+
+  private rawWhere(from: string, to: string, filters: TelemetryFilters, child = false): { where: string; params: Array<string | number> } {
+    const clauses = ["started_at >= ?", "started_at <= ?"]; const params: Array<string | number> = [from, to];
+    if (filters.service) { clauses.push("service = ?"); params.push(filters.service); }
+    if (filters.environment) {
+      // Child rows carry no environment column, so match it through the parent occurrence inside the same window.
+      if (child) { clauses.push("occurrence_id IN (SELECT id FROM occurrences WHERE started_at >= ? AND started_at <= ? AND environment = ?)"); params.push(from, to, filters.environment); }
+      else { clauses.push("environment = ?"); params.push(filters.environment); }
+    }
+    return { where: clauses.join(" AND "), params };
+  }
+
+  // Percentile picked by the same rule as percentile(): the value at rank ceil(q * n), computed in SQL so memory stays bounded.
+  private rankedPercentiles(table: string, where: string, params: Array<string | number>, partition: string, quantiles: number[]): Map<string, number[]> {
+    const picks = quantiles.map((q, index) => `MAX(CASE WHEN rn = (${q} * cnt + 99) / 100 THEN duration_ms END) q${index}`).join(", ");
+    const rows = this.database.prepare(`WITH ranked AS (SELECT ${partition} AS grp, duration_ms, ROW_NUMBER() OVER (PARTITION BY ${partition} ORDER BY duration_ms) rn, COUNT(*) OVER (PARTITION BY ${partition}) cnt FROM ${table} WHERE ${where}) SELECT grp, ${picks} FROM ranked GROUP BY grp`).all(...params) as Row[];
+    return new Map(rows.map((row) => [String(row.grp), quantiles.map((_, index) => Math.round(Number(row[`q${index}`] ?? 0) * 100) / 100)]));
+  }
+
   summary(from: string, to: string, filters: TelemetryFilters = {}): object {
+    if (this.shortWindow(from, to, filters)) {
+      const { where, params } = this.rawWhere(from, to, filters);
+      const key = "service || '\u241f' || operation";
+      const percentiles = this.rankedPercentiles("occurrences", where, params, key, [50, 95, 99]);
+      const rows = this.database.prepare(`SELECT operation, service, COUNT(*) calls, SUM(status = 'error') errors, SUM(request_status IN (401, 403)) unauthorized, SUM(duration_ms) duration_sum, SUM(db_duration_ms) db_duration_sum FROM occurrences WHERE ${where} GROUP BY operation, service ORDER BY calls DESC`).all(...params) as Row[];
+      return rows.map((row) => { const [p50, p95, p99] = percentiles.get(`${row.service}\u241f${row.operation}`) ?? [0, 0, 0]; return { operation: row.operation, service: row.service, calls: row.calls, errors: row.errors, unauthorized: row.unauthorized, errorRate: percent(Number(row.errors), Number(row.calls)), averageMs: ratio(Number(row.duration_sum), Number(row.calls)), p50, p95, p99, dbShare: percent(Number(row.db_duration_sum), Number(row.duration_sum)) }; });
+    }
+    return this.summaryFromAggregates(from, to, filters);
+  }
+
+  private summaryFromAggregates(from: string, to: string, filters: TelemetryFilters): object {
     const { where, params } = rangeWhere("hour", hour(from), hour(to), filters);
     const rows = this.database.prepare(`SELECT operation, service, SUM(call_count) calls, SUM(error_count) errors, SUM(unauthorized_count) unauthorized, SUM(duration_sum) duration_sum, SUM(db_duration_sum) db_duration_sum, GROUP_CONCAT(latencies_json, '|') latency_groups FROM hourly_aggregates WHERE ${where} GROUP BY operation, service ORDER BY calls DESC`).all(...params) as Row[];
     return rows.map((row) => {
@@ -40,7 +80,21 @@ export class Store {
     });
   }
 
+  // Short windows use minute buckets (up to 10 minutes) or 5-minute buckets (up to an hour). The field is still named
+  // "hour" in the response and holds the bucket start.
   trend(from: string, to: string, filters: TelemetryFilters = {}): object[] {
+    if (this.shortWindow(from, to, filters)) {
+      const size = new Date(to).valueOf() - new Date(from).valueOf() <= 600_000 ? 60 : 300;
+      const { where, params } = this.rawWhere(from, to, filters);
+      const bucket = `(CAST(strftime('%s', started_at) AS INTEGER) / ${size}) * ${size}`;
+      const percentiles = this.rankedPercentiles("occurrences", where, params, bucket, [95]);
+      const rows = this.database.prepare(`SELECT ${bucket} bucket, COUNT(*) calls, SUM(status = 'error') errors, SUM(duration_ms) duration_sum FROM occurrences WHERE ${where} GROUP BY bucket ORDER BY bucket`).all(...params) as Row[];
+      return rows.map((row) => ({ hour: new Date(Number(row.bucket) * 1000).toISOString(), calls: row.calls, errors: row.errors, errorRate: percent(Number(row.errors), Number(row.calls)), averageMs: ratio(Number(row.duration_sum), Number(row.calls)), p95: percentiles.get(String(row.bucket))?.[0] ?? 0 }));
+    }
+    return this.trendFromAggregates(from, to, filters);
+  }
+
+  private trendFromAggregates(from: string, to: string, filters: TelemetryFilters): object[] {
     const { where, params } = rangeWhere("hour", hour(from), hour(to), filters);
     const rows = this.database.prepare(`SELECT hour, SUM(call_count) calls, SUM(error_count) errors, SUM(duration_sum) duration_sum, GROUP_CONCAT(latencies_json, '|') latency_groups FROM hourly_aggregates WHERE ${where} GROUP BY hour ORDER BY hour`).all(...params) as Row[];
     return rows.map((row) => {
@@ -93,16 +147,28 @@ export class Store {
   }
 
   databaseRanking(from: string, to: string, filters: TelemetryFilters = {}): object[] {
+    if (this.shortWindow(from, to, filters)) {
+      const { where, params } = this.rawWhere(from, to, filters, true);
+      return this.database.prepare(`SELECT operation sourceOperation, model || '.' || action operation, COUNT(*) calls, ROUND(SUM(duration_ms), 2) totalMs, ROUND(SUM(duration_ms) / COUNT(*), 2) averageMs, ROUND(MAX(duration_ms), 2) slowestMs FROM database_operations WHERE ${where} GROUP BY operation, model, action ORDER BY totalMs DESC LIMIT 50`).all(...params) as object[];
+    }
     const { where, params } = rangeWhere("hour", hour(from), hour(to), filters);
     return this.database.prepare(`SELECT source_operation sourceOperation, model || '.' || action operation, SUM(call_count) calls, ROUND(SUM(duration_sum), 2) totalMs, ROUND(SUM(duration_sum) / SUM(call_count), 2) averageMs, ROUND(MAX(duration_max), 2) slowestMs FROM hourly_database_aggregates WHERE ${where} GROUP BY source_operation, model, action ORDER BY totalMs DESC LIMIT 50`).all(...params) as object[];
   }
 
   dependencyRanking(from: string, to: string, filters: TelemetryFilters = {}): object[] {
+    if (this.shortWindow(from, to, filters)) {
+      const { where, params } = this.rawWhere(from, to, filters, true);
+      return this.database.prepare(`SELECT operation sourceOperation, host, method, path, COUNT(*) calls, SUM(status = 'error') errors, ROUND(SUM(duration_ms) / COUNT(*), 2) averageMs, ROUND(MAX(duration_ms), 2) slowestMs FROM dependency_operations WHERE ${where} GROUP BY operation, host, method, path ORDER BY calls DESC LIMIT 50`).all(...params) as object[];
+    }
     const { where, params } = rangeWhere("hour", hour(from), hour(to), filters);
     return this.database.prepare(`SELECT source_operation sourceOperation, host, method, path, SUM(call_count) calls, SUM(error_count) errors, ROUND(SUM(duration_sum) / SUM(call_count), 2) averageMs, ROUND(MAX(duration_max), 2) slowestMs FROM hourly_dependency_aggregates WHERE ${where} GROUP BY source_operation, host, method, path ORDER BY calls DESC LIMIT 50`).all(...params) as object[];
   }
 
   dependencyHosts(from: string, to: string, filters: TelemetryFilters = {}): object[] {
+    if (this.shortWindow(from, to, filters)) {
+      const { where, params } = this.rawWhere(from, to, filters, true);
+      return this.database.prepare(`SELECT host, COUNT(*) calls, SUM(status = 'error') errors, ROUND(SUM(duration_ms) / COUNT(*), 2) averageMs, ROUND(MAX(duration_ms), 2) slowestMs, COUNT(DISTINCT operation) operations, COUNT(DISTINCT path) paths FROM dependency_operations WHERE ${where} GROUP BY host ORDER BY calls DESC LIMIT 100`).all(...params) as object[];
+    }
     const { where, params } = rangeWhere("hour", hour(from), hour(to), filters);
     return this.database.prepare(`SELECT host, SUM(call_count) calls, SUM(error_count) errors, ROUND(SUM(duration_sum) / SUM(call_count), 2) averageMs, ROUND(MAX(duration_max), 2) slowestMs, COUNT(DISTINCT source_operation) operations, COUNT(DISTINCT path) paths FROM hourly_dependency_aggregates WHERE ${where} GROUP BY host ORDER BY calls DESC LIMIT 100`).all(...params) as object[];
   }
@@ -358,6 +424,8 @@ function rangeWhere(column: string, from: string, to: string, filters: Telemetry
   if (filters.environment) { clauses.push("environment = ?"); params.push(filters.environment); }
   return { where: clauses.join(" AND "), params };
 }
+const SHORT_WINDOW_MS = 3_600_000 + 60_000;
+const RAW_ROW_LIMIT = 250_000;
 function hour(value: string): string { return `${value.slice(0, 13)}:00:00.000Z`; }
 function ratio(top: number, bottom: number): number { return bottom ? Math.round((top / bottom) * 100) / 100 : 0; }
 function percent(top: number, bottom: number): number { return Math.round(ratio(top, bottom) * 10_000) / 100; }

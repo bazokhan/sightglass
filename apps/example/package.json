@@ -1,14 +1,14 @@
 {
   "name": "@bazokhan/sightglass-example",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "tsx src.ts"
   },
   "dependencies": {
-    "@bazokhan/sightglass-core": "0.1.12",
-    "@bazokhan/sightglass-express": "0.1.12",
+    "@bazokhan/sightglass-core": "0.1.13",
+    "@bazokhan/sightglass-express": "0.1.13",
     "express": "^5.1.0"
   },
   "devDependencies": {

@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap");
 
 :root { color-scheme: dark; font-family: "IBM Plex Sans", system-ui, sans-serif; color: #ecf0f1; background: #111417; font-synthesis: none; --background: #111417; --surface: #15191d; --surface-2: #1a1f24; --surface-3: #20262c; --line: rgba(255,255,255,.09); --line-strong: rgba(255,255,255,.14); --muted: #9099a2; --subtle: #68727b; --primary: #5dd6c0; --primary-dim: rgba(93,214,192,.1); --good: #68d391; --red: #ff756d; --warn: #e9bc68; --radius: 7px; }
 * { box-sizing: border-box; }

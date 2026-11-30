@@ -1,5 +1,11 @@
 # @bazokhan/sightglass-core
 
+## 0.1.11
+
+### Patch Changes
+
+- Make Health plots readable, expose error detail actions, add aggregate search and pagination, and explain database/wall-time ratios. Format durations in human units and make occurrence actions explicit.
+
 ## 0.1.10
 
 ### Patch Changes

@@ -178,3 +178,7 @@ th.sortable.active .th-sort { color: var(--primary); }
 
 /* SG-15: keep the fixed account bar clear of the page header controls on desktop */
 @media (min-width:981px) { main { padding-top: 66px; } }
+
+/* SG-13: units and restart note under the compact health charts */
+.health-units { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px; } .health-units span { color: var(--subtle); font: 9px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .05em; text-align: center; }
+.health-note { margin: 6px 0 0; color: var(--muted); font-size: 11px; }

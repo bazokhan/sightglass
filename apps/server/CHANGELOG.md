@@ -1,5 +1,13 @@
 # @bazokhan/sightglass-server
 
+## 0.1.15
+
+### Patch Changes
+
+- Scheduled backups now verify the copy in a worker thread. The synchronous integrity check froze the event loop, including /readyz, for as long as it took to read the whole database.
+- Updated dependencies
+  - @bazokhan/sightglass-core@0.1.15
+
 ## 0.1.14
 
 ### Patch Changes

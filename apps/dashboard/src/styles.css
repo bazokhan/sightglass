@@ -175,3 +175,6 @@ th.sortable { padding: 0; }
 .th-sort:hover { color: var(--primary); }
 th.sortable.active .th-sort { color: var(--primary); }
 .sort-indicator { font-size: 8px; line-height: 1; }
+
+/* SG-15: keep the fixed account bar clear of the page header controls on desktop */
+@media (min-width:981px) { main { padding-top: 66px; } }

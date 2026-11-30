@@ -1,5 +1,13 @@
 # @bazokhan/sightglass-next
 
+## 0.1.9
+
+### Patch Changes
+
+- Dashboard polish: chart y axes size to their labels and the plot keeps room for the last x label, so nothing is clipped; the fixed account bar no longer overlaps the page header controls on desktop. Ranking row links are covered by a test.
+- Updated dependencies
+  - @bazokhan/sightglass-core@0.1.9
+
 ## 0.1.8
 
 ### Patch Changes

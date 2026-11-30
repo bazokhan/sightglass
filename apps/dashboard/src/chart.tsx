@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
+import { axisSize } from "./layout";
 
 export type Series = { label: string; values: Array<number | null>; color?: string };
 
@@ -19,13 +20,13 @@ export function Chart({ hours, series, height = 180, unit = "", compact = false 
     const options: uPlot.Options = {
       width: host.current.clientWidth || 320,
       height,
-      padding: [8, 8, 0, 0],
+      padding: [8, 18, 0, 0],
       legend: { show: !compact, live: true },
       cursor: { focus: { prox: 24 }, drag: { x: false, y: false } },
       scales: { x: { time: true } },
       axes: [
         { show: !compact, stroke: "#68727b", font: "10px 'JetBrains Mono', monospace", grid: { stroke: "rgba(255,255,255,.06)", width: 1 }, ticks: { stroke: "rgba(255,255,255,.14)", width: 1 } },
-        { stroke: "#68727b", font: "10px 'JetBrains Mono', monospace", size: 48, grid: { stroke: "rgba(255,255,255,.06)", width: 1 }, ticks: { stroke: "rgba(255,255,255,.14)", width: 1 }, values: (_self, splits) => splits.map((value) => formatTick(value, unit)) },
+        { stroke: "#68727b", font: "10px 'JetBrains Mono', monospace", size: (_self, values) => axisSize(values ?? []), grid: { stroke: "rgba(255,255,255,.06)", width: 1 }, ticks: { stroke: "rgba(255,255,255,.14)", width: 1 }, values: (_self, splits) => splits.map((value) => formatTick(value, unit)) },
       ],
       series: [
         {},

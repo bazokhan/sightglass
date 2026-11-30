@@ -1,5 +1,11 @@
 # @bazokhan/sightglass-core
 
+## 0.1.10
+
+### Patch Changes
+
+- Health charts mark process restarts with red dashed lines and show units (CPU %, Memory MB, Loop lag ms) with a restart count note.
+
 ## 0.1.9
 
 ### Patch Changes

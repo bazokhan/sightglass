@@ -3,6 +3,7 @@ import { Activity, AlertTriangle, ArrowLeft, BookOpen, Boxes, Copy, Database, Ga
 import { loadContextKeys, loadDashboard, loadErrors, loadEventRollup, loadUsageBreakdown, loadMeta, loadOccurrence, loadOccurrences, loadOperationTrend, loadTrace } from "./api";
 import type { DependencyHost, ErrorGroup, EventRollupRow, Health, Meta, OccurrencePage, OccurrenceRow, OperationTrend, Ranking, Summary, Trend, Usage, UsageBreakdown, UsageTrend } from "./api";
 import { Chart, type Series } from "./chart";
+import { rankingLink } from "./layout";
 
 type DashboardData = Awaited<ReturnType<typeof loadDashboard>>;
 type Tab = "Overview" | "Operations" | "Errors" | "Database" | "Dependencies" | "Usage" | "Health";
@@ -301,8 +302,8 @@ function DependenciesView({ rows, hosts, navigate }: { rows: Ranking[]; hosts: D
 function RankingTable({ title, subtitle, rows, columns, navigate }: { title: string; subtitle: string; rows: Ranking[]; columns: string[]; navigate(path: string, mode?: "push" | "replace", search?: string): void }) {
   const sort = useSortableRows(rows);
   const cell = (row: Ranking, column: string, first: boolean) => {
-    const source = typeof row.sourceOperation === "string" ? row.sourceOperation : undefined;
-    if (first && source) return <a href={`/operation/${encodeURIComponent(source)}`} onClick={(event) => { event.preventDefault(); navigate(`/operation/${encodeURIComponent(source)}`); }}>{formatCell(row[column], column)}</a>;
+    const target = rankingLink(row);
+    if (first && target) return <a href={target} onClick={(event) => { event.preventDefault(); navigate(target); }}>{formatCell(row[column], column)}</a>;
     return formatCell(row[column], column);
   };
   return <section className="panel"><PanelHeading title={title} subtitle={subtitle} />{sort.rows.length ? <div className="table-wrap"><table><thead><tr>{columns.map((column) => <SortableTh key={column} label={humanize(column)} column={column} sort={sort} />)}</tr></thead><tbody>{sort.rows.map((row, index) => <tr key={index}>{columns.map((column, cellIndex) => <td className={cellIndex === 0 ? "primary" : ""} key={column}>{cell(row, column, cellIndex === 0)}</td>)}</tr>)}</tbody></table></div> : <Empty />}</section>;

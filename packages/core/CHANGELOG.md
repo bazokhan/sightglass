@@ -1,5 +1,11 @@
 # @bazokhan/sightglass-core
 
+## 0.1.12
+
+### Patch Changes
+
+- Make the dashboard open faster on slow networks: web fonts no longer block the first paint, and each view loads only the data it shows (the Health data is fetched only on the Health view).
+
 ## 0.1.11
 
 ### Patch Changes

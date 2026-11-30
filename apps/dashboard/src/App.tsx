@@ -99,8 +99,8 @@ function Dashboard({ search, navigate, meta }: { search: URLSearchParams; naviga
   const [pending, startTransition] = useTransition();
   const refresh = useCallback(() => {
     setError(undefined);
-    startTransition(() => { void loadDashboard(hours, { service, environment }).then(setData).catch((reason: Error) => setError(reason.message)); });
-  }, [environment, hours, service]);
+    startTransition(() => { void loadDashboard(hours, { service, environment }, tab).then(setData).catch((reason: Error) => setError(reason.message)); });
+  }, [environment, hours, service, tab]);
   useEffect(refresh, [refresh]);
 
   const lastSeen = useMemo(() => data?.services.map((item) => item.lastSeen).sort().at(-1), [data]);
@@ -109,7 +109,7 @@ function Dashboard({ search, navigate, meta }: { search: URLSearchParams; naviga
   return <DashboardContext.Provider value={info}>
     <header><div><p className="eyebrow">Application observability</p><h1>{tab}</h1><p className="page-description">Focused telemetry from operations your application deliberately marks.</p></div><div className="controls"><label><span>Service</span><select aria-label="Service" value={service} onChange={(event) => setParams({ service: event.target.value, environment: null })}><option value="">All services</option>{[...new Set(data?.services.map((item) => item.service) ?? [])].map((item) => <option value={item} key={item}>{item}</option>)}</select></label><label><span>Environment</span><select aria-label="Environment" value={environment} onChange={(event) => setParams({ environment: event.target.value })}><option value="">All environments</option>{[...new Set((data?.services ?? []).filter((item) => !service || item.service === service).map((item) => item.environment))].map((item) => <option value={item} key={item}>{item}</option>)}</select></label><label><span>Range</span><select aria-label="Time range" value={hours} onChange={(event) => setParams({ hours: event.target.value === "24" ? null : event.target.value })}><option value={1}>Last hour</option><option value={24}>Last 24 hours</option><option value={168}>Last 7 days</option><option value={720}>Last 30 days</option></select></label><button className="refresh" onClick={refresh} disabled={pending}><RefreshCw aria-hidden="true" />{pending ? "Refreshing…" : "Refresh"}</button></div></header>
     {error ? <div className="error" role="alert"><strong>Could not load telemetry.</strong> {error} Check the server and try refreshing.</div> : null}
-    {!data ? <Loading /> : <Content tab={tab} data={data} search={search} navigate={navigate} hours={hours} />}
+    {!data || data.tab !== tab ? <Loading /> : <Content tab={tab} data={data} search={search} navigate={navigate} hours={hours} />}
   </DashboardContext.Provider>;
 }
 

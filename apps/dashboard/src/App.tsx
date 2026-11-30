@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useTransition } from "react";
 import { Activity, AlertTriangle, ArrowLeft, BookOpen, Boxes, Copy, Database, Gauge, Layers3, Network, RefreshCw, X } from "lucide-react";
-import { loadContextKeys, loadDashboard, loadErrors, loadEventRollup, loadUsageBreakdown, loadMeta, loadOccurrence, loadOccurrences, loadOperationTrend, loadTrace } from "./api";
-import type { DependencyHost, ErrorGroup, EventRollupRow, Health, Meta, OccurrencePage, OccurrenceRow, OperationTrend, Ranking, Summary, Trend, Usage, UsageBreakdown, UsageTrend } from "./api";
+import { request, loadContextKeys, loadDashboard, loadErrors, loadEventRollup, loadUsageBreakdown, loadMeta, loadOccurrence, loadOccurrences, loadOperationTrend, loadTrace } from "./api";
+import type { ServiceOption, DependencyHost, ErrorGroup, EventRollupRow, Health, Meta, OccurrencePage, OccurrenceRow, OperationTrend, Ranking, Summary, Trend, Usage, UsageBreakdown, UsageTrend } from "./api";
 import { Chart, type Series } from "./chart";
 import { rankingLink, restartIndexes, formatDuration, pageRows } from "./layout";
 
@@ -16,7 +16,11 @@ const tabs = [
   { label: "Usage" as const, icon: Boxes },
   { label: "Health" as const, icon: Gauge },
 ];
-const validHours = new Set([1, 24, 168, 720]);
+const FIVE_MINUTES = 5 / 60;
+const validHours = new Set([FIVE_MINUTES, 1, 24, 168, 720]);
+const serviceParam = (search: URLSearchParams) => { const value = search.get("service") ?? ""; return value === "__all" ? "" : value; };
+const readStored = (key: string) => { try { return window.localStorage.getItem(key); } catch { return null; } };
+const writeStored = (key: string, value: string) => { try { window.localStorage.setItem(key, value); } catch { /* storage unavailable */ } };
 const docsUrl = "https://sightglass-docs.trugraph.io/docs";
 
 type Route =
@@ -84,30 +88,45 @@ function Shell({ route, navigate, search, children }: { route: Route; navigate(p
 function Dashboard({ search, navigate, meta }: { search: URLSearchParams; navigate(path: string, mode?: "push" | "replace", search?: string): void; meta?: Meta | undefined }) {
   const requestedTab = search.get("view");
   const tab = tabs.find(({ label }) => label.toLowerCase() === requestedTab)?.label ?? "Overview";
-  const hoursParam = Number(search.get("hours"));
-  const hours = validHours.has(hoursParam) ? hoursParam : 24;
-  const service = search.get("service") ?? "";
+  const hoursRaw = search.get("hours");
+  const serviceRaw = search.get("service");
+  const hoursParam = Number(hoursRaw);
+  const hours = validHours.has(hoursParam) ? hoursParam : FIVE_MINUTES;
+  const service = serviceParam(search);
   const environment = search.get("environment") ?? "";
+  const ready = hoursRaw !== null && serviceRaw !== null;
   const setParams = useCallback((updates: Record<string, string | null>, mode: "push" | "replace" = "replace") => {
     const next = new URLSearchParams(window.location.search);
     for (const [key, value] of Object.entries(updates)) { if (value === null || value === "") next.delete(key); else next.set(key, value); }
     navigate("/", mode, `?${next}`);
   }, [navigate]);
 
+  // Home opens on the last 5 minutes of the first service (or the user's last choice) so the first load stays small.
+  useEffect(() => {
+    if (ready) return;
+    const storedHours = Number(readStored("sg.hours"));
+    const hoursValue = hoursRaw ?? String(validHours.has(storedHours) ? storedHours : FIVE_MINUTES);
+    const storedService = readStored("sg.service");
+    const apply = (first: string) => setParams({ hours: hoursValue, service: serviceRaw ?? storedService ?? (first || "__all") });
+    if (serviceRaw !== null || storedService !== null) apply("");
+    else void request<ServiceOption[]>("/api/v1/services").then((list) => apply(list[0]?.service ?? "")).catch(() => apply(""));
+  }, [ready, hoursRaw, serviceRaw, setParams]);
+
   const [data, setData] = useState<DashboardData>();
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
   const refresh = useCallback(() => {
+    if (!ready) return;
     setError(undefined);
     startTransition(() => { void loadDashboard(hours, { service, environment }, tab).then(setData).catch((reason: Error) => setError(reason.message)); });
-  }, [environment, hours, service, tab]);
+  }, [environment, hours, service, tab, ready]);
   useEffect(refresh, [refresh]);
 
   const lastSeen = useMemo(() => data?.services.map((item) => item.lastSeen).sort().at(-1), [data]);
   const info = useMemo<DashboardInfo>(() => ({ meta, lastSeen, widen: () => setParams({ hours: "720" }) }), [meta, lastSeen, setParams]);
 
   return <DashboardContext.Provider value={info}>
-    <header><div><p className="eyebrow">Application observability</p><h1>{tab}</h1><p className="page-description">Focused telemetry from operations your application deliberately marks.</p></div><div className="controls"><label><span>Service</span><select aria-label="Service" value={service} onChange={(event) => setParams({ service: event.target.value, environment: null })}><option value="">All services</option>{[...new Set(data?.services.map((item) => item.service) ?? [])].map((item) => <option value={item} key={item}>{item}</option>)}</select></label><label><span>Environment</span><select aria-label="Environment" value={environment} onChange={(event) => setParams({ environment: event.target.value })}><option value="">All environments</option>{[...new Set((data?.services ?? []).filter((item) => !service || item.service === service).map((item) => item.environment))].map((item) => <option value={item} key={item}>{item}</option>)}</select></label><label><span>Range</span><select aria-label="Time range" value={hours} onChange={(event) => setParams({ hours: event.target.value === "24" ? null : event.target.value })}><option value={1}>Last hour</option><option value={24}>Last 24 hours</option><option value={168}>Last 7 days</option><option value={720}>Last 30 days</option></select></label><button className="refresh" onClick={refresh} disabled={pending}><RefreshCw aria-hidden="true" />{pending ? "Refreshing…" : "Refresh"}</button></div></header>
+    <header><div><p className="eyebrow">Application observability</p><h1>{tab}</h1><p className="page-description">Focused telemetry from operations your application deliberately marks.</p></div><div className="controls"><label><span>Service</span><select aria-label="Service" value={service === "" ? "__all" : service} onChange={(event) => { writeStored("sg.service", event.target.value); setParams({ service: event.target.value, environment: null }); }}><option value="__all">All services</option>{[...new Set(data?.services.map((item) => item.service) ?? [])].map((item) => <option value={item} key={item}>{item}</option>)}</select></label><label><span>Environment</span><select aria-label="Environment" value={environment} onChange={(event) => setParams({ environment: event.target.value })}><option value="">All environments</option>{[...new Set((data?.services ?? []).filter((item) => !service || item.service === service).map((item) => item.environment))].map((item) => <option value={item} key={item}>{item}</option>)}</select></label><label><span>Range</span><select aria-label="Time range" value={hours} onChange={(event) => { writeStored("sg.hours", event.target.value); setParams({ hours: event.target.value }); }}><option value={String(FIVE_MINUTES)}>Last 5 minutes</option><option value={1}>Last hour</option><option value={24}>Last 24 hours</option><option value={168}>Last 7 days</option><option value={720}>Last 30 days</option></select></label><button className="refresh" onClick={refresh} disabled={pending}><RefreshCw aria-hidden="true" />{pending ? "Refreshing…" : "Refresh"}</button></div></header>
     {error ? <div className="error" role="alert"><strong>Could not load telemetry.</strong> {error} Check the server and try refreshing.</div> : null}
     {!data || data.tab !== tab ? <Loading /> : <Content tab={tab} data={data} search={search} navigate={navigate} hours={hours} />}
   </DashboardContext.Provider>;
@@ -144,7 +163,7 @@ function Operations({ data, search, navigate, hours }: { data: DashboardData; se
   const status = search.get("status") ?? "";
   const q = search.get("q") ?? "";
   const ctx = useMemo(() => search.getAll("ctx"), [search]);
-  const service = search.get("service") ?? "";
+  const service = serviceParam(search);
   const environment = search.get("environment") ?? "";
 
   const setParams = useCallback((updates: Record<string, string | null>, mode: "push" | "replace" = "replace") => {
@@ -217,7 +236,7 @@ function Operations({ data, search, navigate, hours }: { data: DashboardData; se
 }
 
 function Errors({ search, navigate, hours }: { search: URLSearchParams; navigate(path: string, mode?: "push" | "replace", search?: string): void; hours: number }) {
-  const service = search.get("service") ?? "";
+  const service = serviceParam(search);
   const environment = search.get("environment") ?? "";
   const [groups, setGroups] = useState<ErrorGroup[]>();
   const [error, setError] = useState<string>();
@@ -443,7 +462,7 @@ function TracePage({ traceId, navigate }: { traceId: string; navigate(path: stri
 function OperationPage({ operation, search, navigate }: { operation: string; search: URLSearchParams; navigate(path: string, mode?: "push" | "replace", search?: string): void }) {
   const hoursParam = Number(search.get("hours"));
   const hours = validHours.has(hoursParam) ? hoursParam : 24;
-  const service = search.get("service") ?? "";
+  const service = serviceParam(search);
   const environment = search.get("environment") ?? "";
   const [trend, setTrend] = useState<OperationTrend[]>();
   const [recent, setRecent] = useState<OccurrencePage>();

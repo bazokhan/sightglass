@@ -107,7 +107,21 @@ export class Store {
     return this.database.prepare(`SELECT host, SUM(call_count) calls, SUM(error_count) errors, ROUND(SUM(duration_sum) / SUM(call_count), 2) averageMs, ROUND(MAX(duration_max), 2) slowestMs, COUNT(DISTINCT source_operation) operations, COUNT(DISTINCT path) paths FROM hourly_dependency_aggregates WHERE ${where} GROUP BY host ORDER BY calls DESC LIMIT 100`).all(...params) as object[];
   }
 
+  private readonly rollupCache = new Map<string, { at: number; rows: object[] }>();
+
+  // The rollup parses every event payload in the range, which blocks the single database thread for seconds on wide ranges.
+  // Repeat opens inside a minute reuse the result; the window is matched to the nearest 10 minutes, so it can lag by that much.
   eventRollup(from: string, to: string, filters: { service?: string; environment?: string; context?: Array<{ key: string; value: string }>; name?: string } = {}): object[] {
+    const key = JSON.stringify([from.slice(0, 15), to.slice(0, 15), filters]);
+    const hit = this.rollupCache.get(key);
+    if (hit && Date.now() - hit.at < 60_000) return hit.rows;
+    const rows = this.eventRollupUncached(from, to, filters);
+    if (this.rollupCache.size >= 50) this.rollupCache.clear();
+    this.rollupCache.set(key, { at: Date.now(), rows });
+    return rows;
+  }
+
+  private eventRollupUncached(from: string, to: string, filters: { service?: string; environment?: string; context?: Array<{ key: string; value: string }>; name?: string } = {}): object[] {
     const base: { from: string; to: string; service?: string; environment?: string; context?: Array<{ key: string; value: string }> } = { from, to };
     if (filters.service) base.service = filters.service;
     if (filters.environment) base.environment = filters.environment;

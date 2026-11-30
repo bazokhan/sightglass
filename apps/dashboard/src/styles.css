@@ -218,3 +218,7 @@ th.sortable.active .th-sort { color: var(--primary); }
 
 .table-wrap { max-height: 720px; overflow: auto; }
 .table-wrap thead { position: sticky; top: 0; z-index: 1; }
+/* A live legend is a hover readout, not missing telemetry. Keep its space stable. */
+.chart .u-legend { visibility: hidden; }
+.chart:hover .u-legend { visibility: visible; }
+.health-warning { margin: 12px 0 8px; padding: 10px; border: 1px solid var(--warn); border-radius: 5px; color: var(--warn); font-size: 12px; line-height: 1.5; }

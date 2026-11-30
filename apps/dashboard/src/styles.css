@@ -182,3 +182,43 @@ th.sortable.active .th-sort { color: var(--primary); }
 /* SG-13: units and restart note under the compact health charts */
 .health-units { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px; } .health-units span { color: var(--subtle); font: 9px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .05em; text-align: center; }
 .health-note { margin: 6px 0 0; color: var(--muted); font-size: 11px; }
+
+/* Final walkthrough: usable plots and explicit navigation at every width. */
+.health-grid { grid-template-columns: minmax(0, 1fr); }
+.health-card > .health-identity { display: grid; grid-template-columns: auto 1fr; }
+.health-card > .health-trends { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 14px; }
+.health-trends > div { min-width: 0; padding: 10px; }
+.health-trends h3 { margin: 0 0 12px; font-size: 12px; color: var(--text); }
+.health-trends span { display: inline; font-size: inherit; }
+.health-card dl { max-width: 460px; }
+.restart-toggle { display: flex; align-items: center; gap: 8px; margin: 0 18px 18px; color: var(--muted); font-size: 12px; }
+.error-list { padding: 0 18px 18px; display: grid; gap: 12px; }
+.error-group { padding: 14px; border: 1px solid var(--line); border-radius: 6px; }
+.error-group > div:first-child { display: flex; align-items: center; gap: 12px; }
+.error-group strong { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.error-group .small-button { flex-shrink: 0; }
+.error-message { overflow-wrap: anywhere; white-space: pre-wrap; font: 12px "JetBrains Mono", monospace; color: var(--red); }
+.error-group-meta { display: flex; flex-wrap: wrap; gap: 12px; color: var(--muted); font-size: 11px; }
+.error-group-meta a { color: var(--primary); }
+.table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 18px 14px; }
+.table-tools input { min-width: 160px; flex: 1; padding: 9px 10px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 5px; }
+.table-tools > span { color: var(--muted); font-size: 11px; }
+.table-tools button:disabled { opacity: .35; cursor: default; }
+.table-no-match { padding: 18px; color: var(--muted); }
+.operation-filter { display: block; width: fit-content; margin-top: 6px; font-size: 10px; color: var(--primary); }
+@media (max-width: 1100px) { .health-card > .health-trends { grid-template-columns: minmax(0, 1fr) !important; } }
+@media (max-width: 600px) {
+ .health-grid { padding: 0 10px 10px; }
+ .health-card { padding: 10px; }
+ .health-card > .health-trends { grid-template-columns: minmax(0, 1fr) !important; }
+ .error-group > div:first-child { align-items: flex-start; flex-direction: column; }
+ .table-tools { padding: 0 12px 12px; }
+ .table-tools input { width: 100%; flex-basis: 100%; }
+}
+
+.table-wrap { max-height: 720px; overflow: auto; }
+.table-wrap thead { position: sticky; top: 0; z-index: 1; }
+/* A live legend is a hover readout, not missing telemetry. Keep its space stable. */
+.chart .u-legend { visibility: hidden; }
+.chart:hover .u-legend { visibility: visible; }
+.health-warning { margin: 12px 0 8px; padding: 10px; border: 1px solid var(--warn); border-radius: 5px; color: var(--warn); font-size: 12px; line-height: 1.5; }

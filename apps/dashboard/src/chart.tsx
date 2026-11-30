@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
-import { axisSize } from "./layout";
+import { axisSize, formatDuration } from "./layout";
 
 export type Series = { label: string; values: Array<number | null>; color?: string };
 
@@ -28,7 +28,7 @@ export function Chart({ hours, series, height = 180, unit = "", compact = false,
         { show: !compact, stroke: "#68727b", font: "10px 'JetBrains Mono', monospace", grid: { stroke: "rgba(255,255,255,.06)", width: 1 }, ticks: { stroke: "rgba(255,255,255,.14)", width: 1 } },
         { stroke: "#68727b", font: "10px 'JetBrains Mono', monospace", size: (_self, values) => axisSize(values ?? []), grid: { stroke: "rgba(255,255,255,.06)", width: 1 }, ticks: { stroke: "rgba(255,255,255,.14)", width: 1 }, values: (_self, splits) => splits.map((value) => formatTick(value, unit)) },
       ],
-      hooks: { draw: [(self) => { if (!markers.length) return; const { ctx } = self; const { left, top, width, height: box } = self.bbox; ctx.save(); ctx.strokeStyle = "#ff756d"; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); for (const index of markers) { const x = xs[index]; if (x === undefined) continue; const px = Math.round(self.valToPos(x, "x", true)); if (px < left || px > left + width) continue; ctx.beginPath(); ctx.moveTo(px, top); ctx.lineTo(px, top + box); ctx.stroke(); } ctx.restore(); }] },
+      hooks: { draw: [(self) => { if (!markers.length) return; const { ctx } = self; const { left, top, width, height: box } = self.bbox; ctx.save(); ctx.strokeStyle = "#ff756d"; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); let lastPx = -Infinity; for (const index of markers) { const x = xs[index]; if (x === undefined) continue; const px = Math.round(self.valToPos(x, "x", true)); if (px < left || px > left + width || px - lastPx < 8) continue; lastPx = px; ctx.beginPath(); ctx.moveTo(px, top); ctx.lineTo(px, top + box); ctx.stroke(); } ctx.restore(); }] },
       series: [
         {},
         ...series.map((item, index): uPlot.Series => ({
@@ -36,7 +36,7 @@ export function Chart({ hours, series, height = 180, unit = "", compact = false,
           stroke: item.color ?? palette[index % palette.length] ?? "#5dd6c0",
           width: 1.6,
           points: { show: false },
-          value: (_self, value) => (value === null || value === undefined ? "—" : `${formatTick(value, unit)}${unit ? ` ${unit}` : ""}`),
+          value: (_self, value) => (value === null || value === undefined ? "—" : unit === "ms" ? `${formatDuration(value)} (${value} ms)` : formatTick(value, unit)),
         })),
       ],
     };
@@ -50,6 +50,7 @@ export function Chart({ hours, series, height = 180, unit = "", compact = false,
 }
 
 function formatTick(value: number, unit: string): string {
+  if (unit === "ms") return formatDuration(value);
   if (unit === "%") return `${Number(value.toFixed(1))}%`;
   if (unit === "MB") return `${Math.round(value)} MB`;
   if (Math.abs(value) >= 1000) return new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(value);

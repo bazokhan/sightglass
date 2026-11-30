@@ -1,5 +1,12 @@
 # @bazokhan/sightglass-prisma
 
+## 0.1.11
+
+### Patch Changes
+
+- Updated dependencies
+  - @bazokhan/sightglass-core@0.1.11
+
 ## 0.1.10
 
 ### Patch Changes

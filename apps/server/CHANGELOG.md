@@ -1,5 +1,13 @@
 # @bazokhan/sightglass-server
 
+## 0.1.14
+
+### Patch Changes
+
+- Fix server freezes and failed restarts: retention cleanup ran before the server started listening and, without indexes on the child tables, took minutes. It now runs after startup in small batches, with the indexes added.
+- Updated dependencies
+  - @bazokhan/sightglass-core@0.1.14
+
 ## 0.1.13
 
 ### Patch Changes

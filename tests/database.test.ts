@@ -49,6 +49,17 @@ describe("SQLite store", () => {
     expect(store.usage("2019-01-01T00:00:00.000Z", "2021-01-01T00:00:00.000Z")).toHaveLength(1); expect(store.usageRows("2019-01-01T00:00:00.000Z", "2021-01-01T00:00:00.000Z")).toHaveLength(1); store.database.close();
   });
 
+  it("cleans up old occurrences in batches, cascades to child rows and uses the child indexes", async () => {
+    const store = new Store(":memory:"); store.ensureCleanupIndexes();
+    const first = occurrence(); first.startedAt = "2020-01-01T00:00:00.000Z"; first.status = "success";
+    store.ingest({ protocol: 1, occurrences: [first], meters: [], health: [] });
+    await store.cleanupInBatches(1, 1, 1, 1);
+    expect(store.database.prepare("SELECT COUNT(*) n FROM occurrences").get()).toEqual({ n: 0 });
+    expect(store.database.prepare("SELECT COUNT(*) n FROM database_operations").get()).toEqual({ n: 0 });
+    const plan = store.database.prepare("EXPLAIN QUERY PLAN SELECT 1 FROM database_operations WHERE occurrence_id = ?").all("x") as Array<{ detail: string }>;
+    expect(plan.map((row) => row.detail).join(" ")).toContain("idx_database_operations_occurrence"); store.database.close();
+  });
+
   it("applies service and environment filters consistently", () => {
     const store = new Store(":memory:"); const first = occurrence(); const second = occurrence(); second.id = "occ-other"; second.service = "worker"; second.environment = "production"; second.database.operations = []; second.dependencies = []; second.usage = [];
     store.ingest({ protocol: 1, occurrences: [first, second], meters: [meter(first.startedAt)], health: [health("health-1", 1, 10)] });

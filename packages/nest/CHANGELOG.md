@@ -1,5 +1,12 @@
 # @bazokhan/sightglass-nest
 
+## 0.1.14
+
+### Patch Changes
+
+- Updated dependencies
+  - @bazokhan/sightglass-core@0.1.14
+
 ## 0.1.13
 
 ### Patch Changes

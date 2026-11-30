@@ -95,9 +95,14 @@ app.post("/api/v1/admin/update/check", admin, async (_request, response) => resp
 if (existsSync(config.dashboardPath)) { app.use(express.static(config.dashboardPath, { maxAge: "1h", index: false })); const dashboard = (_request: express.Request, response: express.Response) => response.sendFile(join(config.dashboardPath, "index.html")); app.get("/", dashboard); app.get("/{*path}", dashboard); }
 app.use((error: unknown, _request: express.Request, response: express.Response, _next: express.NextFunction) => { void _next; if (error instanceof PublicError) response.status(error.status).json(apiError(error.code, error.message)); else if (error instanceof SyntaxError) response.status(400).json(apiError("invalid_json", "Invalid JSON.")); else { console.error("Sightglass request failed", error); response.status(500).json(apiError("internal_error", "An internal error occurred.")); } });
 
-const cleanup = () => { try { store.cleanup(config.successRetentionDays, config.errorRetentionDays, config.aggregateRetentionDays); } catch (error) { console.error("Sightglass retention cleanup failed", error); } };
-cleanup(); void operations.tick(); const cleanupTimer = setInterval(cleanup, 6 * 60 * 60_000); cleanupTimer.unref(); const operationsTimer = setInterval(() => void operations.tick(), 5 * 60_000); operationsTimer.unref();
-const server = app.listen(config.port, "0.0.0.0", () => console.log(`Sightglass listening on http://0.0.0.0:${config.port}`));
+let cleaning = false;
+const cleanup = async () => {
+  if (cleaning) return;
+  cleaning = true;
+  try { store.ensureCleanupIndexes(); await store.cleanupInBatches(config.successRetentionDays, config.errorRetentionDays, config.aggregateRetentionDays); } catch (error) { console.error("Sightglass retention cleanup failed", error); } finally { cleaning = false; }
+};
+void operations.tick(); const cleanupTimer = setInterval(() => void cleanup(), 6 * 60 * 60_000); cleanupTimer.unref(); const operationsTimer = setInterval(() => void operations.tick(), 5 * 60_000); operationsTimer.unref();
+const server = app.listen(config.port, "0.0.0.0", () => { console.log(`Sightglass listening on http://0.0.0.0:${config.port}`); setTimeout(() => void cleanup(), 10_000).unref(); });
 const stop = () => server.close(() => { clearInterval(cleanupTimer); clearInterval(operationsTimer); try { store.database.exec("PRAGMA wal_checkpoint(TRUNCATE)"); } finally { store.database.close(); process.exit(0); } }); process.once("SIGINT", stop); process.once("SIGTERM", stop);
 
 function contextFilters(value: unknown): Array<{ key: string; value: string }> { const items = Array.isArray(value) ? value : typeof value === "string" ? [value] : []; const pairs: Array<{ key: string; value: string }> = []; for (const item of items.slice(0, 8)) { if (typeof item !== "string") continue; const split = item.indexOf(":"); const key = split > 0 ? item.slice(0, split) : ""; const val = split > 0 ? item.slice(split + 1) : ""; if (/^[A-Za-z0-9_.-]{1,128}$/.test(key) && val.length > 0 && val.length <= 512) pairs.push({ key, value: val }); } return pairs; }

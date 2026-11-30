@@ -170,6 +170,28 @@ export class Store {
     return this.database.prepare("SELECT service, environment, MAX(lastSeen) lastSeen FROM (SELECT service, environment, started_at lastSeen FROM occurrences UNION ALL SELECT service, environment, timestamp lastSeen FROM meters UNION ALL SELECT service, environment, timestamp lastSeen FROM health_samples) GROUP BY service, environment ORDER BY service, environment").all() as object[];
   }
 
+  // Deleting an occurrence cascades to its database and dependency rows. Without these indexes every deleted
+  // occurrence scans both child tables, so retention cleanup took minutes and froze the whole server.
+  ensureCleanupIndexes(): void {
+    this.database.exec("CREATE INDEX IF NOT EXISTS idx_database_operations_occurrence ON database_operations(occurrence_id); CREATE INDEX IF NOT EXISTS idx_dependency_operations_occurrence ON dependency_operations(occurrence_id);");
+  }
+
+  // Same deletes as cleanup(), in small batches with a pause between them so ingestion and dashboard requests keep running.
+  async cleanupInBatches(successDays: number, errorDays: number, aggregateDays: number, batchSize = 500): Promise<void> {
+    const cutoff = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 20));
+    const batched = async (table: string, column: string, extra: string, value: string) => {
+      const statement = this.database.prepare(`DELETE FROM ${table} WHERE rowid IN (SELECT rowid FROM ${table} WHERE ${extra}${column} < ? LIMIT ${batchSize})`);
+      for (;;) { const { changes } = statement.run(value); if (changes < batchSize) return; await pause(); }
+    };
+    await batched("occurrences", "started_at", "status = 'success' AND ", cutoff(successDays));
+    await batched("occurrences", "started_at", "status = 'error' AND ", cutoff(errorDays));
+    await batched("hourly_aggregates", "hour", "", cutoff(aggregateDays));
+    await batched("hourly_database_aggregates", "hour", "", cutoff(aggregateDays));
+    await batched("hourly_dependency_aggregates", "hour", "", cutoff(aggregateDays));
+    await batched("health_samples", "timestamp", "", cutoff(aggregateDays));
+  }
+
   cleanup(successDays: number, errorDays: number, aggregateDays: number): void {
     const cutoff = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
     this.database.exec("BEGIN IMMEDIATE");

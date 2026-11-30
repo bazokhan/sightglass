@@ -8,3 +8,10 @@ export function axisSize(labels: string[]): number {
 export function rankingLink(row: Record<string, unknown>): string | undefined {
   return typeof row.sourceOperation === "string" && row.sourceOperation ? `/operation/${encodeURIComponent(row.sourceOperation)}` : undefined;
 }
+
+/** Indexes of health samples where the server detected a process restart. */
+export function restartIndexes(samples: Array<{ restartDetected?: number }>): number[] {
+  const found: number[] = [];
+  samples.forEach((sample, index) => { if (sample.restartDetected) found.push(index); });
+  return found;
+}

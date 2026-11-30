@@ -1,5 +1,11 @@
 # @bazokhan/sightglass-dashboard
 
+## 0.1.6
+
+### Patch Changes
+
+- The dashboard now opens on the last 5 minutes of the first service instead of 24 hours of everything, and remembers the range and service you pick. The event rollup result is cached for a minute.
+
 ## 0.1.5
 
 ### Patch Changes

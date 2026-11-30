@@ -56,24 +56,27 @@ export const adminApi = {
   checkUpdate: () => request<any>("/api/v1/admin/update/check", { method: "POST" }),
 };
 
-export function loadDashboard(hours: number, filters: { service: string; environment: string }) {
+export function loadDashboard(hours: number, filters: { service: string; environment: string }, tab = "Overview") {
   const from = new Date(Date.now() - hours * 3_600_000).toISOString();
   const parameters = new URLSearchParams({ from });
   if (filters.service) parameters.set("service", filters.service);
   if (filters.environment) parameters.set("environment", filters.environment);
   const query = `?${parameters}`;
+  const needs = (...tabs: string[]) => tabs.includes(tab);
+  const empty = <T,>(): Promise<T[]> => Promise.resolve([]);
+  const page = (): Promise<OccurrencePage> => Promise.resolve({ rows: [] } as unknown as OccurrencePage);
   return Promise.all([
-    get<Summary[]>(`/api/v1/summary${query}`),
-    get<Trend[]>(`/api/v1/trend${query}`),
-    get<OccurrencePage>(`/api/v1/occurrences${query}`),
-    get<Ranking[]>(`/api/v1/database${query}`),
-    get<Ranking[]>(`/api/v1/dependencies${query}`),
-    get<DependencyHost[]>(`/api/v1/dependencies/hosts${query}`),
-    get<Usage[]>(`/api/v1/usage${query}`),
-    get<UsageTrend[]>(`/api/v1/usage/trend${query}`),
-    get<Health[]>(`/api/v1/health${query}`),
+    needs("Overview", "Operations") ? get<Summary[]>(`/api/v1/summary${query}`) : empty<Summary>(),
+    needs("Overview", "Operations") ? get<Trend[]>(`/api/v1/trend${query}`) : empty<Trend>(),
+    needs("Overview", "Operations") ? get<OccurrencePage>(`/api/v1/occurrences${query}`) : page(),
+    needs("Database") ? get<Ranking[]>(`/api/v1/database${query}`) : empty<Ranking>(),
+    needs("Dependencies") ? get<Ranking[]>(`/api/v1/dependencies${query}`) : empty<Ranking>(),
+    needs("Dependencies") ? get<DependencyHost[]>(`/api/v1/dependencies/hosts${query}`) : empty<DependencyHost>(),
+    needs("Usage") ? get<Usage[]>(`/api/v1/usage${query}`) : empty<Usage>(),
+    needs("Usage") ? get<UsageTrend[]>(`/api/v1/usage/trend${query}`) : empty<UsageTrend>(),
+    needs("Health") ? get<Health[]>(`/api/v1/health${query}`) : empty<Health>(),
     get<ServiceOption[]>("/api/v1/services"),
-  ]).then(([summary, trend, occurrences, database, dependencies, dependencyHosts, usage, usageTrend, health, services]) => ({ summary, trend, occurrences: occurrences.rows, database, dependencies, dependencyHosts, usage, usageTrend, health, services, from, query: parameters.toString() }));
+  ]).then(([summary, trend, occurrences, database, dependencies, dependencyHosts, usage, usageTrend, health, services]) => ({ summary, trend, occurrences: occurrences.rows, database, dependencies, dependencyHosts, usage, usageTrend, health, services, from, tab, query: parameters.toString() }));
 }
 
 export const loadOccurrence = (id: string) => get<Record<string, any>>(`/api/v1/occurrences/${encodeURIComponent(id)}`);

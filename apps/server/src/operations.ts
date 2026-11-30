@@ -1,6 +1,7 @@
 import { createReadStream, existsSync, mkdirSync, readdirSync, statSync, unlinkSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { backup, DatabaseSync } from "node:sqlite";
+import { Worker } from "node:worker_threads";
 import { DeleteObjectsCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import nodemailer from "nodemailer";
 import type { Store } from "./database.js";
@@ -43,7 +44,7 @@ export class Operations {
     const filename = `sightglass-${now().replaceAll(":", "-")}.sqlite`; const path = join(directory, filename); const id = randomUUID();
     this.store.database.prepare("INSERT INTO backup_runs (id,filename,status,created_at) VALUES (?,?,'running',?)").run(id, filename, now());
     try {
-      await backup(this.store.database, path); verifyBackup(path); const size = statSync(path).size;
+      await backup(this.store.database, path); await verifyBackupOffThread(path); const size = statSync(path).size;
       const settings = this.security.getSetting("backups", defaultBackups); pruneLocal(directory, settings.localRetention);
       if (settings.s3Enabled) await this.uploadS3(path, settings);
       this.store.database.prepare("UPDATE backup_runs SET status='success',size_bytes=?,completed_at=? WHERE id=?").run(size, now(), id);
@@ -111,6 +112,32 @@ export class Operations {
     const listed = await client.send(new ListObjectsV2Command({ Bucket: settings.bucket, Prefix: `${settings.prefix.replace(/^\/+|\/+$/g, "")}/` })); const objects = (listed.Contents ?? []).filter((item) => item.Key).sort((a, b) => (b.LastModified?.valueOf() ?? 0) - (a.LastModified?.valueOf() ?? 0));
     const expired = objects.slice(Math.max(1, settings.remoteRetention)); if (expired.length) await client.send(new DeleteObjectsCommand({ Bucket: settings.bucket, Delete: { Objects: expired.map((item) => ({ Key: item.Key! })) } }));
   }
+}
+
+// PRAGMA integrity_check reads the whole backup synchronously. On a large database that froze the event loop
+// (including /readyz) for tens of seconds each daily backup, so scheduled backups verify in a worker thread.
+const verifyWorkerSource = `
+const { workerData, parentPort } = require("node:worker_threads");
+const { DatabaseSync } = require("node:sqlite");
+let database;
+try {
+  database = new DatabaseSync(workerData.path, { readOnly: true });
+  const result = database.prepare("PRAGMA integrity_check").get();
+  if (String(Object.values(result)[0]) !== "ok") throw new Error("SQLite integrity check failed");
+  if (!database.prepare("SELECT 1 FROM schema_migrations LIMIT 1").get()) throw new Error("Not a Sightglass backup");
+  parentPort.postMessage({ ok: true });
+} catch (error) { parentPort.postMessage({ ok: false, message: error instanceof Error ? error.message : String(error) }); }
+finally { try { database && database.close(); } catch { /* already closed */ } }
+`;
+export function verifyBackupOffThread(path: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(verifyWorkerSource, { eval: true, workerData: { path } });
+    let settled = false;
+    const finish = (error?: Error) => { if (settled) return; settled = true; void worker.terminate(); if (error) reject(error); else resolve(); };
+    worker.once("message", (value: { ok: boolean; message?: string }) => finish(value.ok ? undefined : new Error(value.message ?? "Backup verification failed")));
+    worker.once("error", (error) => finish(error));
+    worker.once("exit", (code) => finish(new Error(`Backup verification stopped unexpectedly (exit ${code})`)));
+  });
 }
 
 export function verifyBackup(path: string): void { const database = new DatabaseSync(path, { readOnly: true }); try { const result = database.prepare("PRAGMA integrity_check").get() as Row; if (String(Object.values(result)[0]) !== "ok") throw new Error("SQLite integrity check failed"); if (!database.prepare("SELECT 1 FROM schema_migrations LIMIT 1").get()) throw new Error("Not a Sightglass backup"); } finally { database.close(); } }

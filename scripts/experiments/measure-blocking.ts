@@ -8,10 +8,10 @@ const path = `/tmp/sgx/run-${scenario}.sqlite`;
 rmSync(path, { force: true }); rmSync(path + "-wal", { force: true }); rmSync(path + "-shm", { force: true });
 copyFileSync(src, path);
 const store = new Store(path);
-let last = performance.now(); let max = 0; let over100 = 0; let sumOver = 0;
-const timer = setInterval(() => { const now = performance.now(); const gap = now - last - 10; if (gap > max) max = gap; if (gap > 100) { over100++; sumOver += gap; } last = now; }, 10);
+let last = performance.now(); let max = 0; let over100 = 0;
+const timer = setInterval(() => { const now = performance.now(); const gap = now - last - 10; if (gap > max) max = gap; if (gap > 100) { over100++; } last = now; }, 10);
 const run = async (label: string, fn: () => unknown | Promise<unknown>) => {
-  max = 0; over100 = 0; sumOver = 0; last = performance.now();
+  max = 0; over100 = 0; last = performance.now();
   await new Promise((r) => setTimeout(r, 50)); max = 0; over100 = 0; last = performance.now();
   const t = performance.now(); await fn(); const wall = performance.now() - t;
   await new Promise((r) => setTimeout(r, 30));

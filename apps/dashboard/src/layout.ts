@@ -15,3 +15,23 @@ export function restartIndexes(samples: Array<{ restartDetected?: number }>): nu
   samples.forEach((sample, index) => { if (sample.restartDetected) found.push(index); });
   return found;
 }
+
+/** Human duration; callers keep the original milliseconds in a title. */
+export function formatDuration(ms: number): string {
+  if (!Number.isFinite(ms)) return "—";
+  const sign = ms < 0 ? "-" : "";
+  const value = Math.abs(ms);
+  if (value < 1000) return `${sign}${Number(value.toFixed(2))} ms`;
+  if (value < 60000) return `${sign}${Number((value / 1000).toFixed(2))} s`;
+  const seconds = Math.floor(value / 1000);
+  if (seconds < 3600) return `${sign}${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+  return `${sign}${Math.floor(seconds / 3600)}h ${Math.floor(seconds % 3600 / 60)}m ${seconds % 60}s`;
+}
+
+export function pageRows<T extends Record<string, unknown>>(rows: T[], query: string, page: number, size: number) {
+  const needle = query.trim().toLocaleLowerCase();
+  const filtered = needle ? rows.filter(row => Object.values(row).some(value => String(value ?? "").toLocaleLowerCase().includes(needle))) : rows;
+  const pages = Math.max(1, Math.ceil(filtered.length / size));
+  const current = Math.max(0, Math.min(page, pages - 1));
+  return { rows: filtered.slice(current * size, (current + 1) * size), total: filtered.length, pages, page: current };
+}

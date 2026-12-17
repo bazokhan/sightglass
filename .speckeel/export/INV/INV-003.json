@@ -1,6 +1,6 @@
 {
-  "approved_at": null,
-  "approved_by": null,
+  "approved_at": "2026-12-17T09:07:37.072Z",
+  "approved_by": "bazokhan",
   "body": {
     "breaks": "The installation would have no administrator who can sign in.",
     "statement": "The last active administrator cannot be demoted to user or disabled."
@@ -12,13 +12,13 @@
   "kind": "INV",
   "scope": "v1",
   "source": "apps/server/src/security.ts:146",
-  "status": "in-review",
+  "status": "approved",
   "summary": "There is always at least one active administrator.",
   "tags": [
     "account"
   ],
   "title": "The last administrator stays",
-  "updated_at": "2026-12-17T08:19:07.493Z",
+  "updated_at": "2026-12-17T09:07:37.072Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 2
+  "version": 3
 }

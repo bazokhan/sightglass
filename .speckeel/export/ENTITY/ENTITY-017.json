@@ -1,6 +1,6 @@
 {
-  "approved_at": null,
-  "approved_by": null,
+  "approved_at": "2026-12-17T09:07:36.913Z",
+  "approved_by": "bazokhan",
   "body": {
     "description": "One admin action recorded with the actor, the event name, the IP, and a JSON detail blob. The row stays if the user is deleted; user_id becomes empty.",
     "key": [
@@ -57,13 +57,13 @@
   "kind": "ENTITY",
   "scope": "v1",
   "source": "apps/server/src/database.ts:182",
-  "status": "in-review",
+  "status": "approved",
   "summary": "A record of one administrative action.",
   "tags": [
     "admin"
   ],
   "title": "Audit event",
-  "updated_at": "2026-12-17T08:18:57.546Z",
+  "updated_at": "2026-12-17T09:07:36.914Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 2
+  "version": 3
 }

@@ -1,0 +1,83 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "description": "Counts and durations for one operation, service, and environment during one hour. Updated in place as occurrences arrive. Latencies holds a capped sample of durations, not every call.",
+    "key": [
+      "hour",
+      "service",
+      "environment",
+      "operation"
+    ],
+    "name": "Hourly operation aggregate",
+    "properties": [
+      {
+        "name": "hour",
+        "required": true,
+        "type": "datetime"
+      },
+      {
+        "name": "service",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "environment",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "operation",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "call_count",
+        "required": true,
+        "type": "integer"
+      },
+      {
+        "name": "error_count",
+        "required": true,
+        "type": "integer"
+      },
+      {
+        "name": "unauthorized_count",
+        "required": true,
+        "type": "integer"
+      },
+      {
+        "name": "duration_sum",
+        "required": true,
+        "type": "number"
+      },
+      {
+        "name": "db_duration_sum",
+        "required": true,
+        "type": "number"
+      },
+      {
+        "name": "latencies",
+        "required": true,
+        "type": "json"
+      }
+    ],
+    "relations": []
+  },
+  "created_at": "2026-12-17T08:06:19.264Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "The summary and trend APIs read this table, not the raw occurrences. unauthorized_count increments when the occurrence request status is 401 or 403. The latency list stops growing at 2048 samples.",
+  "id": "ENTITY-002",
+  "kind": "ENTITY",
+  "scope": "v1",
+  "source": "apps/server/src/database.ts:214",
+  "status": "draft",
+  "summary": "Hourly call, error, and duration totals for one operation.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Hourly operation aggregate",
+  "updated_at": "2026-12-17T08:06:19.264Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 1
+}

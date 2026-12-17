@@ -1,0 +1,32 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "avoid": [
+      "API key",
+      "session"
+    ],
+    "definition": "A revocable secret that authorizes ingest. The server stores its name, prefix, and hash, and accepts the plaintext as a bearer token on POST /api/v1/ingest.",
+    "examples": [
+      "ingestion_keys",
+      "Authorization: Bearer",
+      "SIGHTGLASS_API_KEY"
+    ]
+  },
+  "created_at": "2026-12-17T08:05:46.293Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "An administrator creates a key under Settings. The server keeps the name, a prefix, and the hash, and shows the plaintext once. POST /api/v1/ingest accepts it as Authorization Bearer. SIGHTGLASS_API_KEY is the older static form of the same check.",
+  "id": "TERM-006",
+  "kind": "TERM",
+  "scope": "v1",
+  "source": "apps/server/src/database.ts:180",
+  "status": "draft",
+  "summary": "A bearer secret the SDK sends to ingest, stored only as a hash.",
+  "tags": [
+    "auth"
+  ],
+  "title": "Ingestion key",
+  "updated_at": "2026-12-17T08:05:46.293Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 1
+}

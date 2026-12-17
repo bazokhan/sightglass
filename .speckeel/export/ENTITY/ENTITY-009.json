@@ -1,0 +1,67 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "description": "A revocable ingest credential. The plaintext secret is not stored. last_used_at and revoked_at stay empty until those events happen.",
+    "key": [
+      "id"
+    ],
+    "name": "Ingestion key",
+    "properties": [
+      {
+        "name": "id",
+        "required": true,
+        "type": "id",
+        "unique": true
+      },
+      {
+        "name": "name",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "key_prefix",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "key_hash",
+        "required": true,
+        "type": "string",
+        "unique": true
+      },
+      {
+        "name": "created_at",
+        "required": true,
+        "type": "datetime"
+      },
+      {
+        "name": "last_used_at",
+        "required": false,
+        "type": "datetime"
+      },
+      {
+        "name": "revoked_at",
+        "required": false,
+        "type": "datetime"
+      }
+    ],
+    "relations": []
+  },
+  "created_at": "2026-12-17T08:06:43.761Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "A revoked key no longer authorizes POST /api/v1/ingest. The static SIGHTGLASS_API_KEY is checked beside this table and is not a row here.",
+  "id": "ENTITY-009",
+  "kind": "ENTITY",
+  "scope": "v1",
+  "source": "apps/server/src/database.ts:180",
+  "status": "draft",
+  "summary": "A stored ingest credential: name, prefix, and hash.",
+  "tags": [
+    "auth"
+  ],
+  "title": "Ingestion key",
+  "updated_at": "2026-12-17T08:06:43.761Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 1
+}

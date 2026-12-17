@@ -1,0 +1,75 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "description": "A signed-in browser session. The cookie stores a token; the row stores only its hash, plus a CSRF token.",
+    "key": [
+      "id"
+    ],
+    "name": "Session",
+    "properties": [
+      {
+        "name": "id",
+        "required": true,
+        "type": "id",
+        "unique": true
+      },
+      {
+        "name": "user_id",
+        "required": true,
+        "type": "id"
+      },
+      {
+        "name": "token_hash",
+        "required": true,
+        "type": "string",
+        "unique": true
+      },
+      {
+        "name": "csrf_token",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "created_at",
+        "required": true,
+        "type": "datetime"
+      },
+      {
+        "name": "last_seen_at",
+        "required": true,
+        "type": "datetime"
+      },
+      {
+        "name": "expires_at",
+        "required": true,
+        "type": "datetime"
+      }
+    ],
+    "relations": [
+      {
+        "cardinality": "many-to-one",
+        "name": "user",
+        "on_delete": "cascade",
+        "required": true,
+        "to": "ENTITY-007"
+      }
+    ]
+  },
+  "created_at": "2026-12-17T08:07:38.561Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "Dashboard and export routes require a session. Deleting the user deletes the session.",
+  "id": "ENTITY-015",
+  "kind": "ENTITY",
+  "scope": "v1",
+  "source": "apps/server/src/database.ts:174",
+  "status": "draft",
+  "summary": "A signed-in session for one user.",
+  "tags": [
+    "account"
+  ],
+  "title": "Session",
+  "updated_at": "2026-12-17T08:07:38.561Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 1
+}

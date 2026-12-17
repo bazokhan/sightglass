@@ -1,0 +1,90 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "description": "A database call copied off an occurrence at ingest. The row is removed when that occurrence is deleted.",
+    "key": [
+      "id"
+    ],
+    "name": "Database operation",
+    "properties": [
+      {
+        "name": "id",
+        "required": true,
+        "type": "id",
+        "unique": true
+      },
+      {
+        "name": "occurrence_id",
+        "required": true,
+        "type": "id"
+      },
+      {
+        "name": "operation",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "service",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "started_at",
+        "required": true,
+        "type": "datetime"
+      },
+      {
+        "name": "model",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "action",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "duration_ms",
+        "required": true,
+        "type": "number"
+      },
+      {
+        "limits": {
+          "values": [
+            "success",
+            "error"
+          ]
+        },
+        "name": "status",
+        "required": true,
+        "type": "enum"
+      }
+    ],
+    "relations": [
+      {
+        "cardinality": "many-to-one",
+        "name": "occurrence",
+        "on_delete": "cascade",
+        "required": true,
+        "to": "ENTITY-006"
+      }
+    ]
+  },
+  "created_at": "2026-12-17T08:07:24.559Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "The server writes one row per DatabaseOperation on the ingested payload. Rankings over time come from hourly_database_aggregates, which are updated from these same calls.",
+  "id": "ENTITY-012",
+  "kind": "ENTITY",
+  "scope": "v1",
+  "source": "apps/server/src/database.ts:220",
+  "status": "draft",
+  "summary": "One database call stored under the occurrence that recorded it.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Database operation",
+  "updated_at": "2026-12-17T08:07:24.559Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 1
+}

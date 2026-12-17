@@ -1,0 +1,30 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "avoid": [
+      "host"
+    ],
+    "definition": "The required service string in SightglassConfig, copied onto occurrences, meters, and health samples from that process.",
+    "examples": [
+      "SightglassConfig.service",
+      "occurrences.service"
+    ]
+  },
+  "created_at": "2026-12-17T08:05:42.877Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "configureSightglass refuses a blank service. That string is copied onto each occurrence, meter, and health sample, and the dashboard filters by it.",
+  "id": "TERM-004",
+  "kind": "TERM",
+  "scope": "v1",
+  "source": "packages/core/src/types.ts:113",
+  "status": "draft",
+  "summary": "The application name stamped on telemetry from one configured SDK.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Service",
+  "updated_at": "2026-12-17T08:05:42.877Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 1
+}

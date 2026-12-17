@@ -1,0 +1,85 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "description": "Call count, error count, and duration for one model and action under one source operation during one hour.",
+    "key": [
+      "hour",
+      "service",
+      "environment",
+      "source_operation",
+      "model",
+      "action"
+    ],
+    "name": "Hourly database aggregate",
+    "properties": [
+      {
+        "name": "hour",
+        "required": true,
+        "type": "datetime"
+      },
+      {
+        "name": "service",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "environment",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "source_operation",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "model",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "action",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "call_count",
+        "required": true,
+        "type": "integer"
+      },
+      {
+        "name": "error_count",
+        "required": true,
+        "type": "integer"
+      },
+      {
+        "name": "duration_sum",
+        "required": true,
+        "type": "number"
+      },
+      {
+        "name": "duration_max",
+        "required": true,
+        "type": "number"
+      }
+    ],
+    "relations": []
+  },
+  "created_at": "2026-12-17T08:06:24.585Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "The database ranking API groups these rows. The backfill of older database_operations into this table stored an empty environment.",
+  "id": "ENTITY-004",
+  "kind": "ENTITY",
+  "scope": "v1",
+  "source": "apps/server/src/database.ts:240",
+  "status": "draft",
+  "summary": "Hourly totals for one database model and action.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Hourly database aggregate",
+  "updated_at": "2026-12-17T08:06:24.585Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 1
+}

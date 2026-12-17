@@ -1,0 +1,75 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "description": "Quantity and event count for one meter during one hour. A missing tenant or unit is stored as an empty string so it can sit in the primary key.",
+    "key": [
+      "hour",
+      "service",
+      "environment",
+      "tenant_id",
+      "meter",
+      "unit"
+    ],
+    "name": "Hourly meter aggregate",
+    "properties": [
+      {
+        "name": "hour",
+        "required": true,
+        "type": "datetime"
+      },
+      {
+        "name": "service",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "environment",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "tenant_id",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "meter",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "unit",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "quantity_sum",
+        "required": true,
+        "type": "number"
+      },
+      {
+        "name": "event_count",
+        "required": true,
+        "type": "integer"
+      }
+    ],
+    "relations": []
+  },
+  "created_at": "2026-12-17T08:06:21.791Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "The usage and usage-trend APIs read this table. The raw meter rows remain the export source. Retention cleanup does not delete this table.",
+  "id": "ENTITY-003",
+  "kind": "ENTITY",
+  "scope": "v1",
+  "source": "apps/server/src/database.ts:238",
+  "status": "draft",
+  "summary": "Hourly quantity totals for one meter, tenant, and unit.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Hourly meter aggregate",
+  "updated_at": "2026-12-17T08:06:21.791Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 1
+}

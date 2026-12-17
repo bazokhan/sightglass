@@ -1,0 +1,133 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "description": "One stored observed operation. payload is the full document; the other columns are for listing and aggregation.",
+    "key": [
+      "id"
+    ],
+    "name": "Occurrence",
+    "properties": [
+      {
+        "name": "id",
+        "required": true,
+        "type": "id",
+        "unique": true
+      },
+      {
+        "name": "operation",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "started_at",
+        "required": true,
+        "type": "datetime"
+      },
+      {
+        "name": "duration_ms",
+        "required": true,
+        "type": "number"
+      },
+      {
+        "limits": {
+          "values": [
+            "success",
+            "error"
+          ]
+        },
+        "name": "status",
+        "required": true,
+        "type": "enum"
+      },
+      {
+        "name": "service",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "environment",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "trace_id",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "span_id",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "parent_id",
+        "required": false,
+        "type": "string"
+      },
+      {
+        "name": "context",
+        "required": true,
+        "type": "json"
+      },
+      {
+        "name": "error",
+        "required": false,
+        "type": "json"
+      },
+      {
+        "name": "db_duration_ms",
+        "required": true,
+        "type": "number"
+      },
+      {
+        "name": "request_status",
+        "required": true,
+        "type": "integer"
+      },
+      {
+        "name": "payload",
+        "required": true,
+        "type": "json"
+      }
+    ],
+    "relations": [
+      {
+        "cardinality": "one-to-many",
+        "name": "database_operations",
+        "on_delete": "cascade",
+        "required": false,
+        "to": "ENTITY-012"
+      },
+      {
+        "cardinality": "one-to-many",
+        "name": "dependency_operations",
+        "on_delete": "cascade",
+        "required": false,
+        "to": "ENTITY-013"
+      },
+      {
+        "cardinality": "one-to-many",
+        "name": "meters",
+        "required": false,
+        "to": "ENTITY-014"
+      }
+    ]
+  },
+  "created_at": "2026-12-17T08:06:36.549Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "Ingest inserts a row only when the id is new. Child database and dependency rows reference this id and are deleted with it. Meter rows store the occurrence id but have no foreign key, so they can outlive the occurrence.",
+  "id": "ENTITY-006",
+  "kind": "ENTITY",
+  "scope": "v1",
+  "source": "apps/server/src/database.ts:208",
+  "status": "draft",
+  "summary": "One stored occurrence, with list columns and the full payload.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Occurrence",
+  "updated_at": "2026-12-17T08:08:09.874Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 2
+}

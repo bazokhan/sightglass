@@ -1,0 +1,29 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "avoid": [],
+    "definition": "A timed sample of CPU, process memory, event-loop lag, uptime, pid, and optional host memory, load, and disk, for one service and environment.",
+    "examples": [
+      "HealthSample",
+      "health_samples",
+      "healthIntervalMs"
+    ]
+  },
+  "created_at": "2026-12-17T08:05:48.346Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "The SDK sends a sample on a timer unless healthIntervalMs is false. The default interval is 60 seconds. The server stores each sample and marks restart_detected when the pid changes or uptime goes backwards.",
+  "id": "TERM-007",
+  "kind": "TERM",
+  "scope": "v1",
+  "source": "packages/core/src/types.ts:87",
+  "status": "draft",
+  "summary": "One snapshot of process and host health for a service and environment.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Health sample",
+  "updated_at": "2026-12-17T08:05:48.346Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 1
+}

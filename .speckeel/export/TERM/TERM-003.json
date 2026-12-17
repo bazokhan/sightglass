@@ -1,0 +1,31 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "avoid": [
+      "metric"
+    ],
+    "definition": "A usage event: a positive quantity for a named meter, optionally with a unit, tenant, and attributes, tied to the occurrence that recorded it.",
+    "examples": [
+      "UsageEvent",
+      "observe.meter",
+      "meters"
+    ]
+  },
+  "created_at": "2026-12-17T08:05:41.431Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "observe.meter accepts only a finite quantity greater than zero. The row stores the quantity, the meter name, an optional unit and tenant, and attributes. Retention cleanup deletes old occurrences and health samples, and it leaves meter rows in place.",
+  "id": "TERM-003",
+  "kind": "TERM",
+  "scope": "v1",
+  "source": "packages/core/src/types.ts:47",
+  "status": "draft",
+  "summary": "A named quantity of use recorded during an occurrence and stored on its own row.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Meter",
+  "updated_at": "2026-12-17T08:05:41.431Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 1
+}

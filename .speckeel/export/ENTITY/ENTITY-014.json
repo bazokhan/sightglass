@@ -1,0 +1,88 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "description": "One usage event. occurrence_id is required on insert, but the table has no foreign key, and retention does not delete these rows.",
+    "key": [
+      "id"
+    ],
+    "name": "Meter",
+    "properties": [
+      {
+        "name": "id",
+        "required": true,
+        "type": "id",
+        "unique": true
+      },
+      {
+        "name": "occurrence_id",
+        "required": true,
+        "type": "id"
+      },
+      {
+        "name": "timestamp",
+        "required": true,
+        "type": "datetime"
+      },
+      {
+        "name": "service",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "environment",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "tenant_id",
+        "required": false,
+        "type": "string"
+      },
+      {
+        "name": "meter",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "unit",
+        "required": false,
+        "type": "string"
+      },
+      {
+        "name": "quantity",
+        "required": true,
+        "type": "number"
+      },
+      {
+        "name": "attributes",
+        "required": true,
+        "type": "json"
+      }
+    ],
+    "relations": [
+      {
+        "cardinality": "many-to-one",
+        "name": "occurrence",
+        "required": true,
+        "to": "ENTITY-006"
+      }
+    ]
+  },
+  "created_at": "2026-12-17T08:07:36.628Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "A repeated id is ignored. The same event also adds to hourly_meter_aggregates, using an empty tenant and an empty unit when those are missing.",
+  "id": "ENTITY-014",
+  "kind": "ENTITY",
+  "scope": "v1",
+  "source": "apps/server/src/database.ts:216",
+  "status": "draft",
+  "summary": "One meter event stored on its own row, separate from the occurrence payload.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Meter",
+  "updated_at": "2026-12-17T08:07:36.628Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 1
+}

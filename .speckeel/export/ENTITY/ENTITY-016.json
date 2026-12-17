@@ -1,6 +1,6 @@
 {
-  "approved_at": null,
-  "approved_by": null,
+  "approved_at": "2026-12-17T09:07:36.745Z",
+  "approved_by": "bazokhan",
   "body": {
     "description": "A one-time link for first-admin setup, an invitation, or a password reset. user_id is empty for a setup link created before any user exists.",
     "key": [
@@ -86,13 +86,13 @@
   "kind": "ENTITY",
   "scope": "v1",
   "source": "apps/server/src/database.ts:177",
-  "status": "in-review",
+  "status": "approved",
   "summary": "A one-time setup, invite, or password-reset token.",
   "tags": [
     "account"
   ],
   "title": "Auth token",
-  "updated_at": "2026-12-17T08:18:56.841Z",
+  "updated_at": "2026-12-17T09:07:36.746Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 2
+  "version": 3
 }

@@ -1,6 +1,6 @@
 {
-  "approved_at": null,
-  "approved_by": null,
+  "approved_at": "2026-12-17T09:07:36.570Z",
+  "approved_by": "bazokhan",
   "body": {
     "description": "A signed-in browser session. The cookie stores a token; the row stores only its hash, plus a CSRF token.",
     "key": [
@@ -63,13 +63,13 @@
   "kind": "ENTITY",
   "scope": "v1",
   "source": "apps/server/src/database.ts:174",
-  "status": "in-review",
+  "status": "approved",
   "summary": "A signed-in session for one user.",
   "tags": [
     "account"
   ],
   "title": "Session",
-  "updated_at": "2026-12-17T08:18:56.526Z",
+  "updated_at": "2026-12-17T09:07:36.570Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 2
+  "version": 3
 }

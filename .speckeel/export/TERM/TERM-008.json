@@ -1,0 +1,31 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "avoid": [
+      "query"
+    ],
+    "definition": "One model and action recorded against the active occurrence, with duration and a success or error status.",
+    "examples": [
+      "DatabaseOperation",
+      "recordDatabase",
+      "database_operations"
+    ]
+  },
+  "created_at": "2026-12-17T08:05:49.831Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "recordDatabase appends a model, action, duration, and status onto the active occurrence, up to 64 calls. The Prisma adapter is what calls it. The server also stores each call in database_operations, and deletes those rows when the occurrence is deleted.",
+  "id": "TERM-008",
+  "kind": "TERM",
+  "scope": "v1",
+  "source": "packages/core/src/types.ts:38",
+  "status": "in-review",
+  "summary": "One database call recorded on the occurrence that was active when it ran.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Database operation",
+  "updated_at": "2026-12-17T08:18:45.941Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 2
+}

@@ -1,0 +1,28 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "avoid": [],
+    "definition": "The environment name on a configured SDK: SightglassConfig.environment, otherwise NODE_ENV, otherwise development.",
+    "examples": [
+      "SightglassConfig.environment",
+      "occurrences.environment"
+    ]
+  },
+  "created_at": "2026-12-17T08:05:44.363Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "configureSightglass uses SightglassConfig.environment when it is set. Otherwise it uses NODE_ENV, and if that is unset it uses the string development.",
+  "id": "TERM-005",
+  "kind": "TERM",
+  "scope": "v1",
+  "source": "packages/core/src/index.ts:33",
+  "status": "in-review",
+  "summary": "The deployment name stored beside the service, defaulting to NODE_ENV or development.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Environment",
+  "updated_at": "2026-12-17T08:18:44.907Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 2
+}

@@ -1,0 +1,57 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "states": [
+      "clear",
+      "firing"
+    ],
+    "transitions": [
+      {
+        "effects": [
+          "A mail is sent",
+          "active is set and last_sent_at is updated"
+        ],
+        "event": "the alert condition is true",
+        "from": "clear",
+        "guard": "alerts are enabled; error rate and latency also need at least 20 calls in the last 15 minutes",
+        "to": "firing"
+      },
+      {
+        "effects": [
+          "Another mail is sent",
+          "last_sent_at is updated"
+        ],
+        "event": "the condition is still true an hour after the last mail",
+        "from": "firing",
+        "to": "firing"
+      },
+      {
+        "effects": [
+          "A recovery mail is sent",
+          "active is cleared"
+        ],
+        "event": "the condition is no longer true",
+        "from": "firing",
+        "to": "clear"
+      }
+    ]
+  },
+  "created_at": "2026-12-17T08:16:58.959Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "diagram": "stateDiagram-v2\n  clear --> firing: condition becomes true\n  firing --> firing: still true after an hour\n  firing --> clear: condition clears",
+  "explain": "The checked conditions are error rate, p95 latency, silence, low disk, and a detected restart. Evaluation runs at most every 5 minutes. If mail fails, the send is swallowed and the state is still updated.",
+  "id": "SM-007",
+  "kind": "SM",
+  "scope": "v1",
+  "source": "apps/server/src/operations.ts:98",
+  "status": "in-review",
+  "summary": "An alert fires, repeats after an hour, and clears when the condition stops.",
+  "tags": [
+    "admin"
+  ],
+  "title": "Alert",
+  "updated_at": "2026-12-17T08:19:06.351Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 2
+}

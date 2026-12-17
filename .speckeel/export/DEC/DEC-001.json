@@ -1,0 +1,46 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "options": [
+      {
+        "cons": [
+          "Fastify, Nest, and Next would change. A handler that returns 500 on purpose would count as an error."
+        ],
+        "id": "match-express",
+        "label": "Treat a finished status of 500 or higher as an error in every HTTP adapter",
+        "pros": [
+          "Error means the same thing no matter which framework recorded the request."
+        ]
+      },
+      {
+        "cons": [
+          "Express would change. A response that finished at 500 would stay a success occurrence, with the status kept on the request."
+        ],
+        "id": "status-only",
+        "label": "Keep occurrence status for thrown errors only, and store the HTTP status separately",
+        "pros": [
+          "Matches Fastify, Nest, and Next. A handled 500 stays a successful occurrence."
+        ]
+      }
+    ],
+    "question": "When an HTTP handler finishes with status 500 or higher and does not throw, should that occurrence be stored as error?",
+    "reversible": true
+  },
+  "created_at": "2026-12-17T08:18:20.920Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "Today only the Express adapter does this, by rejecting after the response finishes. The other adapters call setRequestStatus and return. Tests do not cover a finished 500.",
+  "id": "DEC-001",
+  "kind": "DEC",
+  "scope": "v1",
+  "source": "packages/express/src/index.ts:16",
+  "status": "in-review",
+  "summary": "Decide whether a finished HTTP 500 is an error occurrence in every adapter.",
+  "tags": [
+    "sdk"
+  ],
+  "title": "When a finished 500 is an error",
+  "updated_at": "2026-12-17T08:19:09.475Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 2
+}

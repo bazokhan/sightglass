@@ -1,0 +1,100 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "description": "An outbound HTTP call copied off an occurrence at ingest. The row is removed when that occurrence is deleted.",
+    "key": [
+      "id"
+    ],
+    "name": "Dependency operation",
+    "properties": [
+      {
+        "name": "id",
+        "required": true,
+        "type": "id",
+        "unique": true
+      },
+      {
+        "name": "occurrence_id",
+        "required": true,
+        "type": "id"
+      },
+      {
+        "name": "operation",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "service",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "started_at",
+        "required": true,
+        "type": "datetime"
+      },
+      {
+        "name": "host",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "method",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "path",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "duration_ms",
+        "required": true,
+        "type": "number"
+      },
+      {
+        "limits": {
+          "values": [
+            "success",
+            "error"
+          ]
+        },
+        "name": "status",
+        "required": true,
+        "type": "enum"
+      },
+      {
+        "name": "status_code",
+        "required": false,
+        "type": "integer"
+      }
+    ],
+    "relations": [
+      {
+        "cardinality": "many-to-one",
+        "name": "occurrence",
+        "on_delete": "cascade",
+        "required": true,
+        "to": "ENTITY-006"
+      }
+    ]
+  },
+  "created_at": "2026-12-17T08:07:34.717Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "status_code is empty when the call threw before a response. Hourly dependency rankings are updated from the same payload, in hourly_dependency_aggregates.",
+  "id": "ENTITY-013",
+  "kind": "ENTITY",
+  "scope": "v1",
+  "source": "apps/server/src/database.ts:221",
+  "status": "in-review",
+  "summary": "One outbound HTTP call stored under the occurrence that recorded it.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Dependency operation",
+  "updated_at": "2026-12-17T08:18:55.855Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 2
+}

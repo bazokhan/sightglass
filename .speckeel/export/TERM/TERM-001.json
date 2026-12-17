@@ -1,0 +1,31 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "avoid": [
+      "span"
+    ],
+    "definition": "A single explicitly observed unit of work, identified by id, named by its operation, and carrying status, timing, an optional request, context, an optional error, database work, outbound calls, events, steps, usage ids, a runtime snapshot, and trace ids.",
+    "examples": [
+      "Occurrence",
+      "runObserved",
+      "occurrences"
+    ]
+  },
+  "created_at": "2026-12-17T08:05:38.276Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "The SDK builds an occurrence only inside runObserved, or inside an adapter that calls it. If Sightglass is not configured, the wrapped function still runs and nothing is recorded. The database row keeps list columns and the full payload.",
+  "id": "TERM-001",
+  "kind": "TERM",
+  "scope": "v1",
+  "source": "packages/core/src/types.ts:67",
+  "status": "in-review",
+  "summary": "One explicitly observed piece of work, stored with its timing, status, and context.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Occurrence",
+  "updated_at": "2026-12-17T08:18:43.987Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 2
+}

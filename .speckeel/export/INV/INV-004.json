@@ -1,0 +1,24 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "breaks": "A client on another shape could write rows the server does not validate.",
+    "statement": "Ingest stores an envelope only when its protocol is 1 and every nested record passes validation."
+  },
+  "created_at": "2026-12-17T08:18:10.698Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "Any other protocol, a batch over the size limits, or a malformed nested record becomes a 400 and nothing from that request is written.",
+  "id": "INV-004",
+  "kind": "INV",
+  "scope": "v1",
+  "source": "apps/server/src/validate.ts:26",
+  "status": "in-review",
+  "summary": "Only a valid protocol 1 envelope is stored.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Ingest stores protocol 1 only",
+  "updated_at": "2026-12-17T08:19:07.824Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 2
+}

@@ -1,0 +1,35 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "effects": [],
+    "given": [
+      "The caller has a valid ingestion key and, for the summary, a session"
+    ],
+    "level": "engine",
+    "then": [
+      "Protocol 1 is accepted with 202",
+      "Any other protocol is rejected with 400",
+      "The summary returns a list"
+    ],
+    "when": [
+      "The caller posts an empty protocol 1 envelope and then an envelope with another protocol"
+    ]
+  },
+  "created_at": "2026-12-17T08:17:49.343Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "A batch is also rejected when it has more than 100 occurrences, 500 meters, or 100 health samples, or when a nested record fails validation.",
+  "id": "SC-022",
+  "kind": "SC",
+  "scope": "v1",
+  "source": "tests/server-http.test.ts:31",
+  "status": "in-review",
+  "summary": "Ingest accepts protocol 1 and rejects any other protocol.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Only protocol 1 is accepted",
+  "updated_at": "2026-12-17T08:19:20.747Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 2
+}

@@ -1,0 +1,31 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "avoid": [
+      "occurrence"
+    ],
+    "definition": "The bounded name stored on an occurrence, taken from the name passed to runObserved or observe, such as a route or a function name.",
+    "examples": [
+      "occurrence.operation",
+      "GET /orders",
+      "boundedName"
+    ]
+  },
+  "created_at": "2026-12-17T08:05:39.561Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "Callers pass this name to runObserved or to an adapter observe helper. The SDK trims it and keeps at most 128 characters. It is the label on the occurrence, not the occurrence itself.",
+  "id": "TERM-002",
+  "kind": "TERM",
+  "scope": "v1",
+  "source": "packages/core/src/index.ts:70",
+  "status": "in-review",
+  "summary": "The short name of the work an occurrence records.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Operation",
+  "updated_at": "2026-12-17T08:18:44.161Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 2
+}

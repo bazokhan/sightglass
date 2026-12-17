@@ -1,0 +1,55 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "states": [
+      "open",
+      "closed"
+    ],
+    "transitions": [
+      {
+        "effects": [
+          "The session row is deleted",
+          "The session cookie is cleared"
+        ],
+        "event": "the user signs out",
+        "from": "open",
+        "to": "closed"
+      },
+      {
+        "effects": [
+          "The session row is deleted"
+        ],
+        "event": "a request arrives after expiry or a day without use",
+        "from": "open",
+        "guard": "expires_at is in the past, or last_seen_at is more than 24 hours ago",
+        "to": "closed"
+      },
+      {
+        "effects": [
+          "Every session for that user is deleted"
+        ],
+        "event": "the user is disabled or their password is reset",
+        "from": "open",
+        "to": "closed"
+      }
+    ]
+  },
+  "created_at": "2026-12-17T08:16:49.599Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "diagram": "stateDiagram-v2\n  open --> closed: sign out\n  open --> closed: expired or idle for a day\n  open --> closed: user disabled or password reset",
+  "explain": "A session is created for 7 days. A request more than 5 minutes after last_seen_at refreshes that timestamp. The cookie stores the token, and the row stores only its hash.",
+  "id": "SM-003",
+  "kind": "SM",
+  "scope": "v1",
+  "source": "apps/server/src/security.ts:64",
+  "status": "in-review",
+  "summary": "A session stays open until sign-out, expiry, a day idle, disable, or password reset.",
+  "tags": [
+    "account"
+  ],
+  "title": "Session",
+  "updated_at": "2026-12-17T08:19:04.754Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 2
+}

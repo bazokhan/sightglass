@@ -16,13 +16,13 @@
   "kind": "TERM",
   "scope": "v1",
   "source": "packages/core/src/index.ts:33",
-  "status": "draft",
+  "status": "in-review",
   "summary": "The deployment name stored beside the service, defaulting to NODE_ENV or development.",
   "tags": [
     "telemetry"
   ],
   "title": "Environment",
-  "updated_at": "2026-12-17T08:05:44.363Z",
+  "updated_at": "2026-12-17T08:18:44.907Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 1
+  "version": 2
 }

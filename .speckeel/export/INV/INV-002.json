@@ -1,0 +1,25 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "breaks": "Exact usage totals would disappear on the same schedule as request logs.",
+    "condition": "Retention cleanup is deleting rows older than its configured windows.",
+    "statement": "Meter rows and hourly meter aggregates are not deleted by retention cleanup."
+  },
+  "created_at": "2026-12-17T08:18:07.518Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "Occurrences, health samples, and the other hourly aggregates are deleted. The usage query reads the hourly meter aggregate, and the usage export reads the meter rows. Both remain in the test.",
+  "id": "INV-002",
+  "kind": "INV",
+  "scope": "v1",
+  "source": "tests/database.test.ts:46",
+  "status": "in-review",
+  "summary": "Retention cleanup leaves usage rows and usage totals in place.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Usage survives retention",
+  "updated_at": "2026-12-17T08:19:07.120Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 2
+}

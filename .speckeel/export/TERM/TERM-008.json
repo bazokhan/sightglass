@@ -19,13 +19,13 @@
   "kind": "TERM",
   "scope": "v1",
   "source": "packages/core/src/types.ts:38",
-  "status": "draft",
+  "status": "in-review",
   "summary": "One database call recorded on the occurrence that was active when it ran.",
   "tags": [
     "telemetry"
   ],
   "title": "Database operation",
-  "updated_at": "2026-12-17T08:05:49.831Z",
+  "updated_at": "2026-12-17T08:18:45.941Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 1
+  "version": 2
 }

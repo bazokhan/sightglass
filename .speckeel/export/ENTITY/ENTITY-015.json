@@ -63,13 +63,13 @@
   "kind": "ENTITY",
   "scope": "v1",
   "source": "apps/server/src/database.ts:174",
-  "status": "draft",
+  "status": "in-review",
   "summary": "A signed-in session for one user.",
   "tags": [
     "account"
   ],
   "title": "Session",
-  "updated_at": "2026-12-17T08:07:38.561Z",
+  "updated_at": "2026-12-17T08:18:56.526Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 1
+  "version": 2
 }

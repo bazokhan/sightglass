@@ -88,13 +88,13 @@
   "kind": "ENTITY",
   "scope": "v1",
   "source": "apps/server/src/database.ts:221",
-  "status": "draft",
+  "status": "in-review",
   "summary": "One outbound HTTP call stored under the occurrence that recorded it.",
   "tags": [
     "telemetry"
   ],
   "title": "Dependency operation",
-  "updated_at": "2026-12-17T08:07:34.717Z",
+  "updated_at": "2026-12-17T08:18:55.855Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 1
+  "version": 2
 }

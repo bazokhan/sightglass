@@ -17,13 +17,13 @@
   "kind": "TERM",
   "scope": "v1",
   "source": "packages/core/src/types.ts:87",
-  "status": "draft",
+  "status": "in-review",
   "summary": "One snapshot of process and host health for a service and environment.",
   "tags": [
     "telemetry"
   ],
   "title": "Health sample",
-  "updated_at": "2026-12-17T08:05:48.346Z",
+  "updated_at": "2026-12-17T08:18:45.600Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 1
+  "version": 2
 }

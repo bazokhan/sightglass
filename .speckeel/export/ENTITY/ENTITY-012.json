@@ -78,13 +78,13 @@
   "kind": "ENTITY",
   "scope": "v1",
   "source": "apps/server/src/database.ts:220",
-  "status": "draft",
+  "status": "in-review",
   "summary": "One database call stored under the occurrence that recorded it.",
   "tags": [
     "telemetry"
   ],
   "title": "Database operation",
-  "updated_at": "2026-12-17T08:07:24.559Z",
+  "updated_at": "2026-12-17T08:18:55.477Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 1
+  "version": 2
 }

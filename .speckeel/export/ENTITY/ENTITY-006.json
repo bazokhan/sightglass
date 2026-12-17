@@ -121,13 +121,13 @@
   "kind": "ENTITY",
   "scope": "v1",
   "source": "apps/server/src/database.ts:208",
-  "status": "draft",
+  "status": "in-review",
   "summary": "One stored occurrence, with list columns and the full payload.",
   "tags": [
     "telemetry"
   ],
   "title": "Occurrence",
-  "updated_at": "2026-12-17T08:08:09.874Z",
+  "updated_at": "2026-12-17T08:18:53.324Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 2
+  "version": 3
 }

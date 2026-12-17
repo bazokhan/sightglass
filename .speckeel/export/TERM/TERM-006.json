@@ -20,13 +20,13 @@
   "kind": "TERM",
   "scope": "v1",
   "source": "apps/server/src/database.ts:180",
-  "status": "draft",
+  "status": "in-review",
   "summary": "A bearer secret the SDK sends to ingest, stored only as a hash.",
   "tags": [
     "auth"
   ],
   "title": "Ingestion key",
-  "updated_at": "2026-12-17T08:05:46.293Z",
+  "updated_at": "2026-12-17T08:18:45.229Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 1
+  "version": 2
 }

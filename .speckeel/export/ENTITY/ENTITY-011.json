@@ -61,13 +61,13 @@
   "kind": "ENTITY",
   "scope": "v1",
   "source": "apps/server/src/database.ts:185",
-  "status": "draft",
+  "status": "in-review",
   "summary": "One SQLite backup attempt and how it finished.",
   "tags": [
     "admin"
   ],
   "title": "Backup run",
-  "updated_at": "2026-12-17T08:07:26.426Z",
+  "updated_at": "2026-12-17T08:18:55.141Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 2
+  "version": 3
 }

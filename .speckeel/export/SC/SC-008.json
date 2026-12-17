@@ -1,0 +1,36 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "effects": [
+      "The ledger file is removed after the successful send"
+    ],
+    "given": [
+      "The first send throws and the second returns 202"
+    ],
+    "level": "engine",
+    "then": [
+      "The meter file is on disk after enqueue",
+      "The second flush sends it and the spool directory is empty"
+    ],
+    "when": [
+      "A meter is enqueued and flush is attempted twice"
+    ]
+  },
+  "created_at": "2026-12-17T08:17:18.332Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "Retry timing is configured on the transport. This test uses a very short retry so the second flush succeeds.",
+  "id": "SC-008",
+  "kind": "SC",
+  "scope": "v1",
+  "source": "tests/transport.test.ts:12",
+  "status": "in-review",
+  "summary": "A meter that fails to send stays on disk and is sent on a later flush.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Spooled meter survives an outage",
+  "updated_at": "2026-12-17T08:19:14.157Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 2
+}

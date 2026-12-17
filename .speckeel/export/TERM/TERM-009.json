@@ -19,13 +19,13 @@
   "kind": "TERM",
   "scope": "v1",
   "source": "packages/core/src/types.ts:26",
-  "status": "draft",
+  "status": "in-review",
   "summary": "One outbound HTTP call recorded on the occurrence that was active when it ran.",
   "tags": [
     "telemetry"
   ],
   "title": "Dependency",
-  "updated_at": "2026-12-17T08:05:51.690Z",
+  "updated_at": "2026-12-17T08:18:46.281Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 1
+  "version": 2
 }

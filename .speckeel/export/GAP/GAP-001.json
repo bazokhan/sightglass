@@ -1,0 +1,30 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "description": "Express marks an occurrence as error when the response finishes at status 500 or higher, even if the handler did not throw. Fastify, Nest, and Next store that status code and leave the occurrence as success unless the handler throws.",
+    "evidence": [
+      "packages/express/src/index.ts:16",
+      "packages/fastify/src/index.ts:23",
+      "packages/nest/src/index.ts:28",
+      "packages/next/src/index.ts:11"
+    ],
+    "severity": "medium"
+  },
+  "created_at": "2026-12-17T08:18:14.899Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "The Express test checks a 202 response, and the other adapter tests check successful responses. None of them assert what a finished 500 does. The choice of which behavior is intended is on the decision card.",
+  "id": "GAP-001",
+  "kind": "GAP",
+  "scope": "v1",
+  "source": "packages/express/src/index.ts:16",
+  "status": "in-review",
+  "summary": "The HTTP adapters do not agree on whether a finished 500 is an error occurrence.",
+  "tags": [
+    "sdk"
+  ],
+  "title": "Adapters disagree on a finished 500",
+  "updated_at": "2026-12-17T08:19:08.691Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 2
+}

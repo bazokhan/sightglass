@@ -27,7 +27,28 @@
       "ENTITY-014",
       "ENTITY-015",
       "ENTITY-016",
-      "ENTITY-017"
+      "ENTITY-017",
+      "SM-002",
+      "SM-003",
+      "SM-004",
+      "SM-005",
+      "SM-006",
+      "SM-007",
+      "SC-016",
+      "SC-017",
+      "SC-018",
+      "SC-019",
+      "SC-020",
+      "SC-021",
+      "SC-022",
+      "SC-023",
+      "SC-024",
+      "INV-001",
+      "INV-002",
+      "INV-003",
+      "INV-004",
+      "INV-005",
+      "GAP-002"
     ]
   },
   "created_at": "2026-12-17T08:08:20.975Z",
@@ -37,13 +58,13 @@
   "kind": "MOD",
   "scope": "v1",
   "source": "apps/server/src/index.ts:42",
-  "status": "draft",
+  "status": "in-review",
   "summary": "Accepts ingest, stores it in one SQLite file, and serves the signed-in dashboard API.",
   "tags": [
     "server"
   ],
   "title": "Server",
-  "updated_at": "2026-12-17T08:08:20.975Z",
+  "updated_at": "2026-12-17T08:18:47.731Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 1
+  "version": 3
 }

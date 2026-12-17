@@ -95,13 +95,13 @@
   "kind": "ENTITY",
   "scope": "v1",
   "source": "apps/server/src/database.ts:173",
-  "status": "draft",
+  "status": "in-review",
   "summary": "A dashboard account, with a role of admin or user.",
   "tags": [
     "account"
   ],
   "title": "User",
-  "updated_at": "2026-12-17T08:08:11.664Z",
+  "updated_at": "2026-12-17T08:18:53.660Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 2
+  "version": 3
 }

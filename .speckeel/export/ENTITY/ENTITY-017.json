@@ -57,13 +57,13 @@
   "kind": "ENTITY",
   "scope": "v1",
   "source": "apps/server/src/database.ts:182",
-  "status": "draft",
+  "status": "in-review",
   "summary": "A record of one administrative action.",
   "tags": [
     "admin"
   ],
   "title": "Audit event",
-  "updated_at": "2026-12-17T08:07:42.807Z",
+  "updated_at": "2026-12-17T08:18:57.546Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 1
+  "version": 2
 }

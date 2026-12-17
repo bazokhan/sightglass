@@ -39,13 +39,13 @@
   "kind": "ENTITY",
   "scope": "v1",
   "source": "apps/server/src/database.ts:184",
-  "status": "draft",
+  "status": "in-review",
   "summary": "The current on or off state of one alert.",
   "tags": [
     "admin"
   ],
   "title": "Alert state",
-  "updated_at": "2026-12-17T08:06:45.765Z",
+  "updated_at": "2026-12-17T08:18:54.760Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 1
+  "version": 2
 }

@@ -19,13 +19,13 @@
   "kind": "TERM",
   "scope": "v1",
   "source": "packages/core/src/types.ts:47",
-  "status": "draft",
+  "status": "in-review",
   "summary": "A named quantity of use recorded during an occurrence and stored on its own row.",
   "tags": [
     "telemetry"
   ],
   "title": "Meter",
-  "updated_at": "2026-12-17T08:05:41.431Z",
+  "updated_at": "2026-12-17T08:18:44.351Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 1
+  "version": 2
 }

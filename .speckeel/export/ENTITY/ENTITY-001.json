@@ -99,13 +99,13 @@
   "kind": "ENTITY",
   "scope": "v1",
   "source": "apps/server/src/database.ts:223",
-  "status": "draft",
+  "status": "in-review",
   "summary": "One stored health sample for a service and environment.",
   "tags": [
     "telemetry"
   ],
   "title": "Health sample",
-  "updated_at": "2026-12-17T08:06:15.881Z",
+  "updated_at": "2026-12-17T08:18:51.588Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 1
+  "version": 2
 }

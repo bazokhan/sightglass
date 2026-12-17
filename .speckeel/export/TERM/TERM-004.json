@@ -18,13 +18,13 @@
   "kind": "TERM",
   "scope": "v1",
   "source": "packages/core/src/types.ts:113",
-  "status": "draft",
+  "status": "in-review",
   "summary": "The application name stamped on telemetry from one configured SDK.",
   "tags": [
     "telemetry"
   ],
   "title": "Service",
-  "updated_at": "2026-12-17T08:05:42.877Z",
+  "updated_at": "2026-12-17T08:18:44.601Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 1
+  "version": 2
 }

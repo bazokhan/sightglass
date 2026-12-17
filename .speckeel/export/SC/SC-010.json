@@ -1,0 +1,36 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "effects": [
+      "The spool directory is empty after close"
+    ],
+    "given": [
+      "Seven meter files are on disk",
+      "The in-memory queue and the batch size are both 2"
+    ],
+    "level": "engine",
+    "then": [
+      "All seven meter ids are delivered"
+    ],
+    "when": [
+      "The transport starts and closes"
+    ]
+  },
+  "created_at": "2026-12-17T08:17:22.992Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "Close keeps flushing until the disk backlog is gone, even though the memory queue is smaller than the backlog.",
+  "id": "SC-010",
+  "kind": "SC",
+  "scope": "v1",
+  "source": "tests/transport.test.ts:37",
+  "status": "in-review",
+  "summary": "A disk backlog larger than the memory queue is still sent.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Spool drains past the memory queue",
+  "updated_at": "2026-12-17T08:19:14.904Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 2
+}

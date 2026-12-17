@@ -39,13 +39,13 @@
   "kind": "ENTITY",
   "scope": "v1",
   "source": "apps/server/src/database.ts:179",
-  "status": "draft",
+  "status": "in-review",
   "summary": "One server setting, with optional encrypted secrets.",
   "tags": [
     "admin"
   ],
   "title": "Setting",
-  "updated_at": "2026-12-17T08:06:41.375Z",
+  "updated_at": "2026-12-17T08:18:54.111Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 1
+  "version": 2
 }

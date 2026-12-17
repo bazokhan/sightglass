@@ -76,13 +76,13 @@
   "kind": "ENTITY",
   "scope": "v1",
   "source": "apps/server/src/database.ts:216",
-  "status": "draft",
+  "status": "in-review",
   "summary": "One meter event stored on its own row, separate from the occurrence payload.",
   "tags": [
     "telemetry"
   ],
   "title": "Meter",
-  "updated_at": "2026-12-17T08:07:36.628Z",
+  "updated_at": "2026-12-17T08:18:56.176Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 1
+  "version": 2
 }

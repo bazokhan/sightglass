@@ -16,13 +16,13 @@
   "kind": "MOD",
   "scope": "v1",
   "source": "apps/dashboard/src/App.tsx:7",
-  "status": "draft",
+  "status": "in-review",
   "summary": "The signed-in screens for telemetry and administration.",
   "tags": [
     "dashboard"
   ],
   "title": "Dashboard",
-  "updated_at": "2026-12-17T08:08:22.755Z",
+  "updated_at": "2026-12-17T08:18:48.097Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 1
+  "version": 2
 }

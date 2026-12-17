@@ -6,7 +6,9 @@
     "interfaces": [
       "withSightglass(client)"
     ],
-    "owns": []
+    "owns": [
+      "SC-015"
+    ]
   },
   "created_at": "2026-12-17T08:08:18.237Z",
   "created_by": "agent-bazokhan-cursor-289898",
@@ -15,13 +17,13 @@
   "kind": "MOD",
   "scope": "v1",
   "source": "packages/prisma/src/index.ts:5",
-  "status": "draft",
+  "status": "in-review",
   "summary": "Records each Prisma call on the occurrence that is already active.",
   "tags": [
     "sdk"
   ],
   "title": "Prisma adapter",
-  "updated_at": "2026-12-17T08:08:18.237Z",
+  "updated_at": "2026-12-17T08:18:47.482Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 1
+  "version": 3
 }

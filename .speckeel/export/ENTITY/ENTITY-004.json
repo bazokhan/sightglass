@@ -73,13 +73,13 @@
   "kind": "ENTITY",
   "scope": "v1",
   "source": "apps/server/src/database.ts:240",
-  "status": "draft",
+  "status": "in-review",
   "summary": "Hourly totals for one database model and action.",
   "tags": [
     "telemetry"
   ],
   "title": "Hourly database aggregate",
-  "updated_at": "2026-12-17T08:06:24.585Z",
+  "updated_at": "2026-12-17T08:18:52.612Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 1
+  "version": 2
 }

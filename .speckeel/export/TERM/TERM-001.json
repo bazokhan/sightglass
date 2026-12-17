@@ -19,13 +19,13 @@
   "kind": "TERM",
   "scope": "v1",
   "source": "packages/core/src/types.ts:67",
-  "status": "draft",
+  "status": "in-review",
   "summary": "One explicitly observed piece of work, stored with its timing, status, and context.",
   "tags": [
     "telemetry"
   ],
   "title": "Occurrence",
-  "updated_at": "2026-12-17T08:05:38.276Z",
+  "updated_at": "2026-12-17T08:18:43.987Z",
   "updated_by": "agent-bazokhan-cursor-289898",
-  "version": 1
+  "version": 2
 }

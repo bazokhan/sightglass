@@ -1,0 +1,29 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "boundary": "Extends a Prisma client so each model operation is recorded on the occurrence that is already active. If none is active, the query runs and nothing is recorded. It does not start an occurrence.",
+    "interfaces": [
+      "withSightglass(client)"
+    ],
+    "owns": [
+      "SC-015"
+    ]
+  },
+  "created_at": "2026-12-17T08:08:18.237Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "The adapter calls recordDatabase with the Prisma model, the operation name, and success or error. The core SDK caps database operations on one occurrence at 64.",
+  "id": "MOD-003",
+  "kind": "MOD",
+  "scope": "v1",
+  "source": "packages/prisma/src/index.ts:5",
+  "status": "in-review",
+  "summary": "Records each Prisma call on the occurrence that is already active.",
+  "tags": [
+    "sdk"
+  ],
+  "title": "Prisma adapter",
+  "updated_at": "2026-12-17T08:18:47.482Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 3
+}

@@ -1,0 +1,36 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "effects": [
+      "The broken file is left on disk"
+    ],
+    "given": [
+      "The spool directory has one valid meter file and one file that is not JSON"
+    ],
+    "level": "engine",
+    "then": [
+      "The valid meter is sent",
+      "The broken file is still in the directory"
+    ],
+    "when": [
+      "The transport starts and closes"
+    ]
+  },
+  "created_at": "2026-12-17T08:17:21.258Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "Close drains the spool. A file that cannot be parsed is skipped rather than failing the batch.",
+  "id": "SC-009",
+  "kind": "SC",
+  "scope": "v1",
+  "source": "tests/transport.test.ts:28",
+  "status": "in-review",
+  "summary": "A corrupt spool file does not stop the valid meters beside it.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "A corrupt spool file is skipped",
+  "updated_at": "2026-12-17T08:19:14.544Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 2
+}

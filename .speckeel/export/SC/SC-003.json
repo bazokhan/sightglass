@@ -1,0 +1,36 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "effects": [
+      "The caller still receives the original exception"
+    ],
+    "given": [
+      "Sightglass is configured"
+    ],
+    "level": "engine",
+    "then": [
+      "The caller sees the TypeError",
+      "The occurrence is stored with status error"
+    ],
+    "when": [
+      "runObserved's function throws"
+    ]
+  },
+  "created_at": "2026-12-17T08:17:09.117Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "The test asserts the rethrow. The status change is the occurrence life cycle: the catch sets status to error before the error leaves the function.",
+  "id": "SC-003",
+  "kind": "SC",
+  "scope": "v1",
+  "source": "tests/core.test.ts:43",
+  "status": "in-review",
+  "summary": "A thrown error is rethrown and the occurrence is stored as error.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Thrown errors are stored and rethrown",
+  "updated_at": "2026-12-17T08:19:12.567Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 2
+}

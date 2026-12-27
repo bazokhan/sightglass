@@ -1,0 +1,29 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "description": "When the hourly database and dependency tables were added, existing rows were copied with an empty environment. Rows ingested after that use the occurrence environment. An environment filter therefore misses the copied history.",
+    "evidence": [
+      "apps/server/src/database.ts:245",
+      "apps/server/src/database.ts:246",
+      "tests/database.test.ts:52"
+    ],
+    "severity": "medium"
+  },
+  "created_at": "2026-12-17T08:18:17.104Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "The child tables themselves have no environment column, so the copy used an empty string. New ingest writes the occurrence's environment. The filter test covers new rows only.",
+  "id": "GAP-002",
+  "kind": "GAP",
+  "scope": "v1",
+  "source": "apps/server/src/database.ts:245",
+  "status": "in-review",
+  "summary": "Older database and dependency rankings were stored with a blank environment.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Old rankings have a blank environment",
+  "updated_at": "2026-12-17T08:19:09.037Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 2
+}

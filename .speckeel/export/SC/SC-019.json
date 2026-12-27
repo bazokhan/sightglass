@@ -1,0 +1,34 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "effects": [],
+    "given": [
+      "A meter was ingested with a timestamp inside the retention window being deleted"
+    ],
+    "level": "engine",
+    "then": [
+      "The usage total for that meter is still there",
+      "The raw meter row is still there"
+    ],
+    "when": [
+      "Retention cleanup runs"
+    ]
+  },
+  "created_at": "2026-12-17T08:17:43.273Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "The same cleanup deletes old successful and error occurrences, hourly operation aggregates, hourly database aggregates, hourly dependency aggregates, and health samples. It does not delete meter rows or hourly meter aggregates.",
+  "id": "SC-019",
+  "kind": "SC",
+  "scope": "v1",
+  "source": "tests/database.test.ts:46",
+  "status": "in-review",
+  "summary": "Usage totals remain after retention deletes old occurrences.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Usage outlives retention cleanup",
+  "updated_at": "2026-12-17T08:19:19.996Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 2
+}

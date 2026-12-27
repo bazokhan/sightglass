@@ -1,0 +1,111 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "description": "One process and host snapshot. Restart is recorded when the pid changes or uptime goes backwards compared with the previous sample for that service and environment.",
+    "key": [
+      "id"
+    ],
+    "name": "Health sample",
+    "properties": [
+      {
+        "name": "id",
+        "required": true,
+        "type": "id",
+        "unique": true
+      },
+      {
+        "name": "service",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "environment",
+        "required": true,
+        "type": "string"
+      },
+      {
+        "name": "timestamp",
+        "required": true,
+        "type": "datetime"
+      },
+      {
+        "name": "cpu_percent",
+        "required": true,
+        "type": "number"
+      },
+      {
+        "name": "memory_rss_bytes",
+        "required": true,
+        "type": "integer"
+      },
+      {
+        "name": "heap_used_bytes",
+        "required": true,
+        "type": "integer"
+      },
+      {
+        "name": "event_loop_lag_ms",
+        "required": true,
+        "type": "number"
+      },
+      {
+        "name": "uptime_seconds",
+        "required": true,
+        "type": "number"
+      },
+      {
+        "name": "pid",
+        "required": true,
+        "type": "integer"
+      },
+      {
+        "name": "host_memory_total_bytes",
+        "required": true,
+        "type": "integer"
+      },
+      {
+        "name": "host_memory_free_bytes",
+        "required": true,
+        "type": "integer"
+      },
+      {
+        "name": "host_load_1m",
+        "required": true,
+        "type": "number"
+      },
+      {
+        "name": "disk_total_bytes",
+        "required": false,
+        "type": "integer"
+      },
+      {
+        "name": "disk_free_bytes",
+        "required": false,
+        "type": "integer"
+      },
+      {
+        "name": "restart_detected",
+        "required": true,
+        "type": "boolean"
+      }
+    ],
+    "relations": []
+  },
+  "created_at": "2026-12-17T08:06:15.881Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "Host memory, load, and restart_detected were added in the second migration. Disk totals stay empty when the SDK does not send them. Retention deletes samples older than the aggregate retention window.",
+  "id": "ENTITY-001",
+  "kind": "ENTITY",
+  "scope": "v1",
+  "source": "apps/server/src/database.ts:223",
+  "status": "in-review",
+  "summary": "One stored health sample for a service and environment.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Health sample",
+  "updated_at": "2026-12-17T08:18:51.588Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 2
+}

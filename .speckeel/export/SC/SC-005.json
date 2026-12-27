@@ -1,0 +1,35 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "effects": [],
+    "given": [
+      "Fetch instrumentation is on"
+    ],
+    "level": "engine",
+    "then": [
+      "The fetch made outside an occurrence is not recorded",
+      "The fetch made inside is one dependency",
+      "The path with a long id is stored as /customers/:id"
+    ],
+    "when": [
+      "The process fetches once outside runObserved and once inside it"
+    ]
+  },
+  "created_at": "2026-12-17T08:17:12.737Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "Calls to the configured Sightglass endpoint are not recorded as dependencies. At most 64 dependencies are kept.",
+  "id": "SC-005",
+  "kind": "SC",
+  "scope": "v1",
+  "source": "tests/core.test.ts:55",
+  "status": "in-review",
+  "summary": "Outbound fetch is recorded only during an occurrence, with ids stripped from the path.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Fetch is recorded only while observing",
+  "updated_at": "2026-12-17T08:19:13.090Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 2
+}

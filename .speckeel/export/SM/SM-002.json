@@ -1,0 +1,46 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "states": [
+      "active",
+      "disabled"
+    ],
+    "transitions": [
+      {
+        "effects": [
+          "Sessions for that user are deleted"
+        ],
+        "event": "an administrator disables the user",
+        "from": "active",
+        "guard": "the user is not the last active administrator",
+        "to": "disabled"
+      },
+      {
+        "effects": [
+          "The user can sign in again"
+        ],
+        "event": "an administrator enables the user",
+        "from": "disabled",
+        "to": "active"
+      }
+    ]
+  },
+  "created_at": "2026-12-17T08:16:46.919Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "diagram": "stateDiagram-v2\n  active --> disabled: administrator disables the user\n  disabled --> active: administrator enables the user",
+  "explain": "A new account from setup, an invite, or an administrator is created active. Disabling someone is refused when that person is the only active administrator. A disabled account cannot sign in.",
+  "id": "SM-002",
+  "kind": "SM",
+  "scope": "v1",
+  "source": "apps/server/src/security.ts:140",
+  "status": "in-review",
+  "summary": "An account is active or disabled, and the last active administrator cannot be disabled.",
+  "tags": [
+    "account"
+  ],
+  "title": "User status",
+  "updated_at": "2026-12-17T08:19:04.497Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 2
+}

@@ -1,0 +1,31 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "avoid": [
+      "span"
+    ],
+    "definition": "One outbound HTTP call made during an occurrence: host, method, normalized path, duration, and success or error.",
+    "examples": [
+      "DependencyOperation",
+      "occurrence.dependencies",
+      "dependency_operations"
+    ]
+  },
+  "created_at": "2026-12-17T08:05:51.690Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "With fetch instrumentation left on, the SDK wraps global fetch during an occurrence. It records host, method, a normalized path, duration, and status, and it does not record calls to the Sightglass endpoint itself. At most 64 dependencies are kept on one occurrence.",
+  "id": "TERM-009",
+  "kind": "TERM",
+  "scope": "v1",
+  "source": "packages/core/src/types.ts:26",
+  "status": "in-review",
+  "summary": "One outbound HTTP call recorded on the occurrence that was active when it ran.",
+  "tags": [
+    "telemetry"
+  ],
+  "title": "Dependency",
+  "updated_at": "2026-12-17T08:18:46.281Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 2
+}

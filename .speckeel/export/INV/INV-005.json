@@ -1,0 +1,24 @@
+{
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "breaks": "Anyone who can reach the port could write telemetry or read it.",
+    "statement": "Ingest requires a valid ingestion key or the static API key, and dashboard data requires a signed-in active user."
+  },
+  "created_at": "2026-12-17T08:18:12.670Z",
+  "created_by": "agent-bazokhan-cursor-289898",
+  "explain": "The health check is public. A disabled user with a leftover cookie is treated as signed out, and that session row is deleted. Admin routes also require the admin role and, on writes, the CSRF header.",
+  "id": "INV-005",
+  "kind": "INV",
+  "scope": "v1",
+  "source": "tests/server-http.test.ts:25",
+  "status": "in-review",
+  "summary": "Ingest and dashboard data are closed to anonymous callers.",
+  "tags": [
+    "auth"
+  ],
+  "title": "Credentials are required",
+  "updated_at": "2026-12-17T08:19:08.217Z",
+  "updated_by": "agent-bazokhan-cursor-289898",
+  "version": 2
+}
